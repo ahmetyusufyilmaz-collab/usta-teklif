@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e79">
+<title>Usta Teklif</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Usta Teklif</h1>
+  <nav class="tabs" aria-label="Bölümler">
+    <button type="button" data-tab="new" class="active">Yeni teklif</button>
+    <button type="button" data-tab="history">Geçmiş</button>
+    <button type="button" data-tab="settings">Ayarlar</button>
+  </nav>
+</header>
+
+<main id="main">
+  <section id="tab-new">
+    <div class="card">
+      <h2>1. İşi anlat</h2>
+      <p class="hint">Örnek: "salon yirmi beş metrekare iki kat tavan dahil boya bizden, mutfak 12,5 m2 tek kat"</p>
+      <button type="button" id="mic" class="mic" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg>
+        <span id="micLabel">Konuşmak için dokun</span>
+      </button>
+      <p id="interim" class="interim" aria-live="polite"></p>
+      <p id="micNote" class="note" hidden>Bu tarayıcıda sesle yazma yok. Aşağıya yazarak devam edebilirsiniz (telefonda Chrome önerilir).</p>
+      <label for="jobText" class="lbl">İş tarifi (düzenleyebilirsiniz)</label>
+      <textarea id="jobText" rows="5" placeholder="Konuşun ya da buraya yazın"></textarea>
+      <div class="row">
+        <button type="button" id="parseBtn" class="btn primary">Çözümle</button>
+        <button type="button" id="clearBtn" class="btn">Temizle</button>
+      </div>
+    </div>
+
+    <div class="card" id="reviewCard" hidden>
+      <h2>2. Kontrol et</h2>
+      <div id="unparsed" class="warn" hidden></div>
+      <div id="noPrice" class="warn" hidden>Birim fiyatlar girilmemiş, tutarlar 0 görünür. <a href="#" id="goSettings">Ayarlar'a git</a></div>
+      <table class="items" id="itemsTable">
+        <thead><tr><th>Oda</th><th>Duvar m²</th><th>Tavan</th><th>Tavan m²</th><th>Kat</th><th>Boya</th><th>Astar</th><th>Macun</th><th>Tutar</th><th></th></tr></thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+      <button type="button" id="addItem" class="btn">+ Kalem ekle</button>
+      <dl class="totals live" id="liveTotals"></dl>
+    </div>
+
+    <div class="card" id="quoteForm" hidden>
+      <h2>3. Teklifi hazırla</h2>
+      <label for="custName" class="lbl">Müşteri adı</label>
+      <input id="custName" type="text" autocomplete="off">
+      <label for="custAddr" class="lbl">Adres</label>
+      <input id="custAddr" type="text" autocomplete="off">
+      <button type="button" id="makeQuote" class="btn primary big">Teklifi oluştur</button>
+    </div>
+  </section>
+
+  <section id="tab-history" hidden>
+    <div class="card">
+      <h2>Son teklifler</h2>
+      <ul id="historyList" class="history"></ul>
+    </div>
+  </section>
+
+  <section id="tab-settings" hidden>
+    <div class="card">
+      <h2>Birim fiyatlar</h2>
+      <p class="hint">Fiyatları siz girin; uygulama piyasa fiyatı önermez. Kat başına TL/m² olarak girin.</p>
+      <label class="lbl" for="s-labour">İşçilik (TL/m², kat başına)</label>
+      <input id="s-labour" data-set="labour" inputmode="decimal" placeholder="örn. kendi fiyatınız">
+      <label class="lbl" for="s-ceiling">Tavan işçiliği (TL/m², kat başına)</label>
+      <input id="s-ceiling" data-set="ceiling" inputmode="decimal" placeholder="örn. kendi fiyatınız">
+      <label class="lbl" for="s-material">Boya malzemesi (TL/m², kat başına)</label>
+      <input id="s-material" data-set="material" inputmode="decimal" placeholder="örn. kendi fiyatınız">
+      <label class="lbl" for="s-primer">Astar (TL/m²)</label>
+      <input id="s-primer" data-set="primer" inputmode="decimal" placeholder="örn. kendi fiyatınız">
+      <label class="lbl" for="s-putty">Macun / alçı (TL/m²)</label>
+      <input id="s-putty" data-set="putty" inputmode="decimal" placeholder="örn. kendi fiyatınız">
+      <label class="chk"><input type="checkbox" id="s-kdvOn" data-set="kdvOn"> KDV ekle</label>
+      <label class="lbl" for="s-kdvRate">KDV oranı (%)</label>
+      <input id="s-kdvRate" data-set="kdvRate" inputmode="decimal">
+      <label class="lbl" for="s-validity">Teklif geçerlilik süresi (gün)</label>
+      <input id="s-validity" data-set="validity" inputmode="numeric">
+      <label class="lbl" for="s-defMat">Söylenmezse boyayı kim alır?</label>
+      <select id="s-defMat" data-set="defaultMaterial">
+        <option value="musteri">Müşteri alır</option>
+        <option value="usta">Usta alır</option>
+      </select>
+    </div>
+    <div class="card">
+      <h2>Usta bilgileri</h2>
+      <label class="lbl" for="p-name">Ad / firma</label>
+      <input id="p-name" data-painter="name" type="text" autocomplete="name">
+      <label class="lbl" for="p-phone">Telefon</label>
+      <input id="p-phone" data-painter="phone" type="tel" autocomplete="tel">
+      <label class="lbl" for="p-logo">Logo (isteğe bağlı)</label>
+      <input id="p-logo" type="file" accept="image/*">
+      <div id="logoPrev" class="logo-prev"></div>
+      <button type="button" id="logoClear" class="btn" hidden>Logoyu kaldır</button>
+    </div>
+    <p id="saveNote" class="note" aria-live="polite">Ayarlar bu cihazda otomatik kaydedilir.</p>
+  </section>
+</main>
+
+<section id="view-quote" hidden>
+  <div class="actions">
+    <button type="button" id="btnPrint" class="btn primary big">PDF olarak kaydet</button>
+    <button type="button" id="btnWa" class="btn wa big">WhatsApp'ta gönder</button>
+    <button type="button" id="btnBack" class="btn big">Düzenlemeye dön</button>
+  </div>
+  <article id="quote" class="sheet"></article>
+</section>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
