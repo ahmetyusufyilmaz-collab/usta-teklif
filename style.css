@@ -635,9 +635,10 @@ dl.totals.live dt.sub, dl.totals.live dd.sub { font-size: 14px; opacity: .85; }
   #view-quote { padding-bottom: var(--s6); }
 }
 
-/* ---------- Bildirim (toast) ---------- */
+/* ---------- Bildirim (toast) ----------
+   Üstte durur: alttaki birincil düğmeleri (Çözümle, sabit eylem çubuğu) hiçbir zaman örtmez. */
 .toast {
-  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 30;
+  position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); z-index: 30; pointer-events: none;
   transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px);
   display: flex; align-items: center; gap: var(--s2);
   background: var(--navy); color: #fff; padding: 12px 18px; border-radius: var(--r-pill);
@@ -650,8 +651,7 @@ dl.totals.live dt.sub, dl.totals.live dd.sub { font-size: 14px; opacity: .85; }
   background: #5fc98f radial-gradient(circle, #fff 0 3px, transparent 3.5px);
 }
 @media (prefers-color-scheme: dark) { .toast { background: #eef1f8; color: #16203a; } .toast.err { background: #ffb4ab; color: #2a0603; } }
-body.has-actions .toast { bottom: calc(100px + env(safe-area-inset-bottom)); }
-@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 /* ---------- Hareket azaltma ---------- */
 @media (prefers-reduced-motion: reduce) {
