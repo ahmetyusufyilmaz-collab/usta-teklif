@@ -5,7 +5,7 @@
 ## Çalışma düzeni
 - Claude ve Gemini ikisi de bu projede kod yazar.
 - Her ajan kendi dalında çalışır (örn. `claude/<konu>`, `gemini/<konu>`); diğeri değişiklikleri inceler.
-- `main` dalına yalnızca Yusuf'un onayıyla birleştirilir. Doğrudan `main`'e commit yok.
+- `main` dalına yalnızca proje sahibinin onayıyla birleştirilir. Doğrudan `main`'e commit yok.
 
 ## Teknik kurallar
 - Sıfır bağımlılık, sunucu yok, derleme adımı yok: düz HTML/CSS/vanilla JS (ES modülleri). CDN, API anahtarı, npm paketi eklenmez.
