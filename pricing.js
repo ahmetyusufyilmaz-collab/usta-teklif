@@ -7,13 +7,22 @@ export function toNum(v) {
   return Number.isFinite(n) ? n : 0;
 }
 
+/** "50.000" / "50.000,5" / "50000" / "12,5" -> sayı (Türkçe binlik noktası desteklenir) */
+export function parseMoney(v) {
+  let s = String(v ?? '').trim().replace(/\s/g, '');
+  if (!s) return 0;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  return toNum(s);
+}
+
 export const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 /**
  * prices: { labourPerM2, ceilingPerM2, materialPerM2, primerPerM2, puttyPerM2, kdvEnabled, kdvRate }
  * labour/ceiling/material: kat başına TL/m²; astar ve macun: TL/m² (tek seferlik).
  */
-export function priceQuote(items, prices = {}) {
+export function priceQuote(items, prices = {}, opts = {}) {
   const p = {
     labour: toNum(prices.labourPerM2),
     ceiling: toNum(prices.ceilingPerM2),
@@ -40,7 +49,38 @@ export function priceQuote(items, prices = {}) {
     };
   });
 
-  const subtotal = round2(lines.reduce((a, l) => a + l.total, 0));
+  // Götürü toplam girildiyse hesaplanan ara toplamın yerine geçer; KDV üstüne eklenir.
+  const calculatedSubtotal = round2(lines.reduce((a, l) => a + l.total, 0));
+  const lump = toNum(opts.lumpSum);
+  const isLumpSum = lump > 0;
+  const subtotal = isLumpSum ? round2(lump) : calculatedSubtotal;
   const kdv = round2(subtotal * kdvRate / 100);
-  return { lines, subtotal, kdvRate, kdv, total: round2(subtotal + kdv) };
+  return { lines, calculatedSubtotal, isLumpSum, subtotal, kdvRate, kdv, total: round2(subtotal + kdv) };
+}
+
+export const PRICE_LABELS = {
+  labour: 'İşçilik (TL/m²)',
+  ceiling: 'Tavan işçiliği (TL/m²)',
+  material: 'Boya malzemesi (TL/m²)',
+  primer: 'Astar (TL/m²)',
+  putty: 'Macun / alçı (TL/m²)',
+};
+
+/** Kalemlerin kullandığı ama 0 (girilmemiş) olan birim fiyatlar: [{key, label}] */
+export function missingPrices(items, prices = {}) {
+  const val = {
+    labour: toNum(prices.labourPerM2), ceiling: toNum(prices.ceilingPerM2), material: toNum(prices.materialPerM2),
+    primer: toNum(prices.primerPerM2), putty: toNum(prices.puttyPerM2),
+  };
+  const used = new Set();
+  for (const it of items || []) {
+    const coats = toNum(it.coats);
+    if (toNum(it.wallM2) > 0 && coats > 0) used.add('labour');
+    if (it.ceiling && toNum(it.ceilingM2) > 0 && coats > 0) used.add('ceiling');
+    const surface = toNum(it.wallM2) + (it.ceiling ? toNum(it.ceilingM2) : 0);
+    if (it.materialBy === 'usta' && surface > 0 && coats > 0) used.add('material');
+    if (it.primer && surface > 0) used.add('primer');
+    if (it.putty && surface > 0) used.add('putty');
+  }
+  return Object.keys(PRICE_LABELS).filter((k) => used.has(k) && val[k] === 0).map((key) => ({ key, label: PRICE_LABELS[key] }));
 }

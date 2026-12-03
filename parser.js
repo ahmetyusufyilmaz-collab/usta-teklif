@@ -21,6 +21,7 @@ const ROOMS = [
   { name: 'Antre', re: '\\bantre\\w*' },
   { name: 'Hol', re: '\\bhol(?:u|de|e)?\\b' },
   { name: 'Balkon', re: '\\bbalkon\\w*' },
+  { name: 'Daire', flat: true, re: '\\b(?:daire\\w*|evin\\s+tamam\\w*|tum\\s+ev\\w*|evi\\b|evin\\b|ev\\b)' },
   { name: 'Oda', generic: true, re: '\\boda(?:si|lar|lari|yi|ya|da)?\\b' },
 ];
 
@@ -96,12 +97,20 @@ function findRooms(s) {
     const re = new RegExp(r.re, 'g');
     let m;
     while ((m = re.exec(masked))) {
-      found.push({ idx: m.index, end: m.index + m[0].length, name: r.name, generic: !!r.generic });
+      found.push({ idx: m.index, end: m.index + m[0].length, name: r.flat && /^ev/.test(m[0]) ? 'Ev' : r.name, generic: !!r.generic, flat: !!r.flat });
       masked = masked.slice(0, m.index) + '\u0000'.repeat(m[0].length) + masked.slice(m.index + m[0].length);
       re.lastIndex = m.index + m[0].length;
     }
   }
   return found.sort((a, b) => a.idx - b.idx);
+}
+
+// Parçada ölçü (m², 4x5, 4'e 5) var mı? "salon ve mutfak 30 m2" gibi ortak ölçüleri birleştirmek için.
+function hasMeasure(raw) {
+  const s = convertNumberWords(normalize(raw));
+  return new RegExp(NUM + '\\s*' + AREA_UNIT + '\\b').test(s) ||
+    new RegExp(NUM + '\\s*(?:x|\\*|carpi)\\s*' + NUM).test(s) ||
+    new RegExp(NUM + "\\s*'\\s*(?:ye|ya|e|a)\\s+" + NUM).test(s);
 }
 
 function splitFragments(text) {
@@ -111,7 +120,7 @@ function splitFragments(text) {
     const parts = piece.split(/\s+ve\s+/i);
     let cur = parts[0];
     for (let k = 1; k < parts.length; k++) {
-      if (findRooms(normalize(cur)).length && findRooms(normalize(parts[k])).length) {
+      if (findRooms(normalize(cur)).length && findRooms(normalize(parts[k])).length && hasMeasure(cur)) {
         frags.push(cur);
         cur = parts[k];
       } else {
@@ -136,9 +145,13 @@ function parseFragment(raw, ctx, opts) {
   };
   let m;
 
+  // Daire düzeni: "3+1", "üç artı bir"
+  let layout = null;
+  if ((m = take(/\b(\d)\s*(?:\+|arti)\s*(\d)\b/))) layout = `${m[1]}+${m[2]}`;
+
   // Malzeme
-  if (take(/\b(?:boya\w*|malzeme\w*)\s+(?:musteri\w*|sizden|sizde|haric)\b/)) f.material = 'musteri';
-  else if (take(/\b(?:boya\w*|malzeme\w*)\s+(?:bizden|bizde|dahil)\b/)) f.material = 'usta';
+  if (take(/\b(?:boya\w*|malzeme\w*)\s+(?:musteri\w*|sizden|sizde|haric)\b|\bmalzemesiz\b/)) f.material = 'musteri';
+  else if (take(/\b(?:boya\w*|malzeme\w*)\s+(?:bizden|bizde|dahil)\b|\bmalzemeli\b/)) f.material = 'usta';
 
   // Tavan
   if ((m = take(new RegExp('\\btavan\\w*\\s*' + NUM + '\\s*' + AREA_UNIT + '\\b')))) { f.ceiling = true; f.ceilingM2 = toNum(m[1]); }
@@ -172,63 +185,87 @@ function parseFragment(raw, ctx, opts) {
 
   // Oda ve adet
   const rooms = findRooms(s);
-  let count = 1;
   if (rooms.length) {
     const spans = rooms.map((r) => [r.idx, r.end]);
-    const cm = s.slice(0, rooms[0].idx).match(/(\d+)\s*(?:adet\s+|tane\s+)?$/);
-    if (cm && parseInt(cm[1], 10) <= 20 && parseInt(cm[1], 10) >= 1) {
-      count = parseInt(cm[1], 10);
-      spans.push([rooms[0].idx - cm[0].length, rooms[0].idx]);
-    }
+    rooms.forEach((r, i) => {
+      r.count = 1;
+      if (r.flat) return;
+      const from = i ? rooms[i - 1].end : 0;
+      const cm = s.slice(from, r.idx).match(/(\d+)\s*(?:adet\s+|tane\s+)?$/);
+      if (cm && parseInt(cm[1], 10) <= 20 && parseInt(cm[1], 10) >= 1) {
+        r.count = parseInt(cm[1], 10);
+        spans.push([r.idx - cm[0].length, r.idx]);
+      }
+    });
     spans.sort((a, b) => b[0] - a[0]).forEach(([a, b]) => { s = s.slice(0, a) + ' ' + s.slice(b); });
   }
   if (f.area == null && (m = take(new RegExp('(?:^|\\s)' + NUM + '(?=\\s|$)')))) f.area = toNum(m[1]);
 
   const leftover = s.split(/[^a-z0-9]+/).filter((w) => w && !STOP.has(w));
   const hasGlobal = f.material || f.coats != null || f.ceiling != null || f.primer || f.putty || f.notes.length;
-  const hit = rooms.length || f.area != null || hasGlobal;
+  const hit = rooms.length || f.area != null || layout || hasGlobal;
 
   const result = { entries: [], g: null, leftover, hit: !!hit };
   if (!hit) return result;
 
-  if (rooms.length || f.area != null) {
-    const targets = rooms.length ? rooms : [{ name: 'Oda', generic: true }];
-    targets.forEach((r, ri) => {
-      const n = ri === 0 ? count : 1;
-      for (let k = 1; k <= n; k++) {
-        const name = r.generic ? `Oda ${++ctx.generic}` : n > 1 ? `${r.name} ${k}` : r.name;
-        const notes = [];
-        let area = ri === 0 ? f.area : null;
-        if (area != null && n > 1 && !f.perEach) {
-          area = round2(area / n);
-          notes.push(`toplam m² ${n} odaya eşit bölündü`);
-        }
-        if (area != null && ri === 0 && f.areaNote) notes.push(f.areaNote);
-        let wall = area ?? 0;
-        let ceilM2 = f.ceilingM2;
-        if (area == null) notes.push('m² söylenmedi');
-        if (f.floor && area != null) {
-          ceilM2 = ceilM2 ?? area;
-          wall = 0;
-          notes.push('zemin alanı söylendi; duvar m² değerini girin');
-        }
-        const item = {
+  if (rooms.length || f.area != null || layout) {
+    let targets = rooms;
+    if (!targets.length) {
+      targets = layout || f.floor
+        ? [{ name: 'Daire', flat: true, count: 1 }]
+        : [{ name: 'Oda', generic: true, count: 1 }];
+    }
+    const factor = opts.wallFactor;
+    const factorTxt = String(factor).replace('.', ',');
+    const push = (name, area, flat, extraNotes) => {
+      const notes = [...extraNotes];
+      let wall = area ?? 0;
+      let floorM2 = null;
+      let ceilM2 = f.ceilingM2;
+      if (area == null) notes.push('m² söylenmedi');
+      else if (flat || f.floor) {
+        floorM2 = area;
+        wall = round2(area * factor);
+        ceilM2 = ceilM2 ?? area;
+        notes.push(`duvar alanı zemin × ${factorTxt} ile tahmin edildi`);
+      }
+      result.entries.push({
+        item: {
           room: name,
+          floorM2,
           wallM2: wall,
           ceiling: f.ceiling === true,
           ceilingM2: ceilM2 ?? wall,
           coats: f.coats ?? 2,
           materialBy: f.material ?? opts.defaultMaterial,
+          materialSet: f.material != null,
           primer: f.primer,
           putty: f.putty,
           notes: [...f.notes, ...notes],
-        };
-        result.entries.push({
-          item,
-          explicit: { coats: f.coats != null, ceiling: f.ceiling != null, material: f.material != null },
-        });
+        },
+        explicit: { coats: f.coats != null, ceiling: f.ceiling != null, material: f.material != null },
+      });
+    };
+    if (targets.length > 1) {
+      // Ortak ölçü: tek birleşik kalem
+      const name = targets.map((r) => (r.count > 1 ? `${r.count}× ${r.name}` : r.name)).join(' + ');
+      push(name, f.area, false, [...(f.areaNote ? [f.areaNote] : []), 'odalar ortak ölçüyle tek kalemde birleştirildi']);
+    } else {
+      const r = targets[0];
+      const n = r.count || 1;
+      for (let k = 1; k <= n; k++) {
+        const base = r.flat ? (layout ? `${r.name} (${layout})` : r.name) : r.name;
+        const name = r.generic ? `Oda ${++ctx.generic}` : n > 1 ? `${base} ${k}` : base;
+        const notes = [];
+        let area = f.area;
+        if (area != null && n > 1 && !f.perEach) {
+          area = round2(area / n);
+          notes.push(`toplam m² ${n} odaya eşit bölündü`);
+        }
+        if (area != null && f.areaNote) notes.push(f.areaNote);
+        push(name, area, !!r.flat, notes);
       }
-    });
+    }
   } else {
     result.g = { material: f.material, coats: f.coats, ceiling: f.ceiling, primer: f.primer, putty: f.putty, notes: f.notes };
   }
@@ -236,7 +273,11 @@ function parseFragment(raw, ctx, opts) {
 }
 
 export function parseJob(text, opts = {}) {
-  const o = { defaultMaterial: opts.defaultMaterial === 'usta' ? 'usta' : 'musteri' };
+  const wf = Number(opts.wallFactor);
+  const o = {
+    defaultMaterial: opts.defaultMaterial === 'usta' ? 'usta' : 'musteri',
+    wallFactor: Number.isFinite(wf) && wf > 0 ? wf : 3,
+  };
   const ctx = { generic: 0 };
   const entries = [];
   const globals = [];
@@ -250,7 +291,7 @@ export function parseJob(text, opts = {}) {
   }
   for (const g of globals) {
     for (const { item, explicit } of entries) {
-      if (g.material && !explicit.material) item.materialBy = g.material;
+      if (g.material && !explicit.material) { item.materialBy = g.material; item.materialSet = true; }
       if (g.coats != null && !explicit.coats) item.coats = g.coats;
       if (g.ceiling != null && !explicit.ceiling) item.ceiling = g.ceiling;
       if (g.primer) item.primer = true;

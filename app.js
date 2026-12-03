@@ -1,5 +1,5 @@
 import { parseJob } from './parser.js';
-import { priceQuote, toNum } from './pricing.js';
+import { priceQuote, toNum, parseMoney, missingPrices } from './pricing.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -13,7 +13,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('ut.' + k, JSON.stringify(v)); return true; } catch { return false; } },
 };
 
-const DEFAULT_SETTINGS = { labour: '', ceiling: '', material: '', primer: '', putty: '', kdvOn: true, kdvRate: '20', validity: '15', defaultMaterial: 'musteri' };
+const DEFAULT_SETTINGS = { labour: '', ceiling: '', material: '', primer: '', putty: '', kdvOn: true, kdvRate: '20', validity: '15', wallFactor: '3', defaultMaterial: 'musteri' };
 const settings = { ...DEFAULT_SETTINGS, ...store.get('settings', {}) };
 const painter = { name: '', phone: '', logo: '', ...store.get('painter', {}) };
 const S = { items: [], quote: null };
@@ -33,7 +33,7 @@ function showTab(name) {
   window.scrollTo(0, 0);
 }
 $$('.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
-$('#goSettings').addEventListener('click', (e) => { e.preventDefault(); showTab('settings'); });
+$('#noPrice').addEventListener('click', (e) => { if (e.target.closest('a')) { e.preventDefault(); showTab('settings'); } });
 
 /* ---------- Ses girişi ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -91,13 +91,13 @@ $('#clearBtn').addEventListener('click', () => {
 $('#parseBtn').addEventListener('click', () => {
   const text = jobText.value.trim();
   if (!text) { jobText.focus(); return; }
-  const { items, unparsed } = parseJob(text, { defaultMaterial: settings.defaultMaterial });
+  const { items, unparsed } = parseJob(text, { defaultMaterial: settings.defaultMaterial, wallFactor: toNum(settings.wallFactor) || 3 });
   S.items = items;
   renderReview(unparsed);
 });
 
 /* ---------- Kontrol ekranı ---------- */
-const blankItem = () => ({ room: 'Oda', wallM2: 0, ceiling: false, ceilingM2: 0, coats: 2, materialBy: settings.defaultMaterial === 'usta' ? 'usta' : 'musteri', primer: false, putty: false, notes: [] });
+const blankItem = () => ({ room: 'Oda', floorM2: null, materialSet: false, wallM2: 0, ceiling: false, ceilingM2: 0, coats: 2, materialBy: settings.defaultMaterial === 'usta' ? 'usta' : 'musteri', primer: false, putty: false, notes: [] });
 const numVal = (n) => (n === 0 || n == null ? '0' : String(n).replace('.', ','));
 
 function renderReview(unparsed = []) {
@@ -112,15 +112,22 @@ function renderReview(unparsed = []) {
   updateTotals();
 }
 
+const areaMissing = (it) => !(toNum(it.wallM2) > 0 || (it.ceiling && toNum(it.ceilingM2) > 0));
+const matText = (it) => (it.materialBy === 'usta' ? 'usta alır' : 'müşteri alır');
+
 function rowHtml(it, i) {
   const chk = (f, on) => `<input type="checkbox" data-f="${f}" aria-label="${f}" ${on ? 'checked' : ''}>`;
+  const sel = it.materialSet ? it.materialBy : '';
   return `<tr data-i="${i}">
-    <td data-label="Oda"><input type="text" data-f="room" value="${esc(it.room)}">${it.notes?.length ? `<div class="small">${esc(it.notes.join('; '))}</div>` : ''}</td>
+    <td data-label="Oda"><input type="text" data-f="room" value="${esc(it.room)}"><span class="badge" data-badge hidden>ölçü eksik</span>${it.notes?.length ? `<div class="small">${esc(it.notes.join('; '))}</div>` : ''}</td>
     <td data-label="Duvar m²"><input inputmode="decimal" data-f="wallM2" value="${numVal(it.wallM2)}"></td>
     <td data-label="Tavan boyanacak">${chk('ceiling', it.ceiling)}</td>
     <td data-label="Tavan m²"><input inputmode="decimal" data-f="ceilingM2" value="${numVal(it.ceilingM2)}"></td>
     <td data-label="Kat"><input inputmode="numeric" data-f="coats" value="${numVal(it.coats)}"></td>
-    <td data-label="Boyayı usta alır">${chk('materialBy', it.materialBy === 'usta')}</td>
+    <td data-label="Boya kimden" class="matcell"><select data-f="materialBy" aria-label="Boya kimden">
+      <option value="" ${sel === '' ? 'selected' : ''}>Belirtilmedi</option>
+      <option value="usta" ${sel === 'usta' ? 'selected' : ''}>Usta alır</option>
+      <option value="musteri" ${sel === 'musteri' ? 'selected' : ''}>Müşteri alır</option></select><div class="small" data-matnote></div></td>
     <td data-label="Astar">${chk('primer', it.primer)}</td>
     <td data-label="Macun / alçı">${chk('putty', it.putty)}</td>
     <td data-label="Tutar" class="amount" data-amount></td>
@@ -128,15 +135,34 @@ function rowHtml(it, i) {
   </tr>`;
 }
 
+const lumpValue = () => parseMoney($('#lumpSum').value);
+const currentQuotePricing = () => priceQuote(S.items, priceInput(), { lumpSum: lumpValue() });
+
 function updateTotals() {
-  const q = priceQuote(S.items, priceInput());
+  const q = currentQuotePricing();
   $$('#itemsBody tr[data-i]').forEach((tr) => {
-    const l = q.lines[Number(tr.dataset.i)];
+    const idx = Number(tr.dataset.i);
+    const l = q.lines[idx];
+    const it = S.items[idx];
     $('[data-amount]', tr).textContent = l ? money.format(l.total) : '';
+    const miss = areaMissing(it);
+    tr.classList.toggle('no-area', miss);
+    $('[data-badge]', tr).hidden = !miss;
+    tr.classList.toggle('need-mat', !it.materialSet);
+    $('[data-matnote]', tr).textContent = it.materialSet ? '' : 'belirtilmedi, şimdilik ' + matText(it) + ' sayılıyor';
   });
-  $('#liveTotals').innerHTML = totalsHtml(q);
-  const noPrice = !priceInput().labourPerM2 && !priceInput().ceilingPerM2 && !priceInput().materialPerM2;
-  $('#noPrice').hidden = !noPrice;
+  $('#liveTotals').innerHTML = totalsHtml(q) + (q.isLumpSum ? `<dt>Hesaplanan ara toplam</dt><dd>${money.format(q.calculatedSubtotal)}</dd>` : '');
+  $('#calcHint').textContent = 'Hesaplanan ara toplam: ' + money.format(q.calculatedSubtotal) + (q.isLumpSum ? ' (götürü toplam kullanılacak)' : '');
+  const mp = missingPrices(S.items, priceInput());
+  const box = $('#noPrice');
+  box.hidden = !mp.length;
+  box.innerHTML = mp.length
+    ? `<strong>Eksik birim fiyat:</strong> ${mp.map((x) => esc(x.label)).join(', ')}. Bu fiyat 0 olduğu için ilgili tutarlar 0 TL görünür. <a href="#">Ayarlar'a git</a>`
+    : '';
+  const bad = S.items.filter(areaMissing).map((x) => x.room);
+  const na = $('#noArea');
+  na.hidden = !bad.length;
+  na.textContent = bad.length ? `Ölçü eksik: ${bad.join(', ')}. Alanı girin ya da kalemi silin; aksi halde teklif oluşturulamaz.` : '';
 }
 
 function totalsHtml(q) {
@@ -154,8 +180,10 @@ function onEdit(e) {
   const it = S.items[Number(tr.dataset.i)];
   if (!it) return;
   if (el.type === 'checkbox') {
-    if (f === 'materialBy') it.materialBy = el.checked ? 'usta' : 'musteri';
-    else it[f] = el.checked;
+    it[f] = el.checked;
+  } else if (f === 'materialBy') {
+    if (el.value) { it.materialBy = el.value; it.materialSet = true; }
+    else { it.materialBy = settings.defaultMaterial === 'usta' ? 'usta' : 'musteri'; it.materialSet = false; }
   } else if (f === 'room') {
     it.room = el.value;
   } else {
@@ -199,9 +227,12 @@ function describe(it) {
 }
 
 function renderQuote(q) {
-  const pr = priceQuote(q.items, q.prices);
-  const validity = q.validity;
-  const rows = q.items.map((it, i) => `<tr><td><strong>${esc(it.room)}</strong><div class="det">${esc(describe(it))}</div></td><td class="r">${money.format(pr.lines[i].total)}</td></tr>`).join('');
+  const pr = priceQuote(q.items, q.prices, { lumpSum: q.lumpSum });
+  const showLines = !!q.showBreakdown && !pr.isLumpSum;
+  const rows = q.items.map((it, i) => `<tr><td><strong>${esc(it.room)}</strong><div class="det">${esc(describe(it))}</div></td>${showLines ? `<td class="r">${money.format(pr.lines[i].total)}</td>` : ''}</tr>`).join('');
+  const dl = pr.kdvRate
+    ? `<dl class="totals"><dt>Ara toplam</dt><dd>${money.format(pr.subtotal)}</dd><dt>KDV (%${numFmt.format(pr.kdvRate)})</dt><dd>${money.format(pr.kdv)}</dd></dl>`
+    : '';
   $('#quote').innerHTML = `
     <header>
       <div class="who">${painter.logo ? `<img src="${esc(painter.logo)}" alt="Logo">` : ''}
@@ -209,42 +240,55 @@ function renderQuote(q) {
       <div class="meta"><strong>TEKLİF</strong><br>No: ${esc(q.no)}<br>Tarih: ${esc(fmtDate(q.date))}</div>
     </header>
     <div><strong>Müşteri:</strong> ${esc(q.customer || '-')}<br><strong>Adres:</strong> ${esc(q.address || '-')}</div>
-    <table><thead><tr><th>Kalem</th><th class="r">Tutar</th></tr></thead><tbody>${rows}</tbody></table>
-    <dl class="totals">${totalsHtml(pr)}</dl>
-    <p class="terms">Bu teklif ${esc(fmtDate(q.date))} tarihinden itibaren ${esc(validity)} gün geçerlidir.
+    <div class="bigtotal"><span>TOPLAM${pr.kdvRate ? ' (KDV dahil)' : ''}</span><strong>${money.format(pr.total)}</strong></div>
+    ${dl}
+    <table><thead><tr><th>${showLines ? 'Kalem' : 'Kapsam'}</th>${showLines ? '<th class="r">Tutar</th>' : ''}</tr></thead><tbody>${rows}</tbody></table>
+    <p class="terms">Bu teklif ${esc(fmtDate(q.date))} tarihinden itibaren ${esc(q.validity)} gün geçerlidir.
       ${pr.kdvRate ? 'Toplam tutara KDV dahildir.' : 'Tutarlara KDV dahil değildir.'}
       Kesin ölçüler iş başında yerinde doğrulanır; kapsam dışı işler ayrıca fiyatlandırılır.</p>`;
+  $('#calcNote').textContent = pr.isLumpSum
+    ? `Götürü toplam kullanıldı, döküm müşteriye gösterilmez. Hesaplanan ara toplam: ${money.format(pr.calculatedSubtotal)} (karşılaştırma için, çıktıda yok).`
+    : '';
   $('#main').hidden = true;
   $('#view-quote').hidden = false;
   window.scrollTo(0, 0);
 }
 
 function waText(q) {
-  const pr = priceQuote(q.items, q.prices);
-  const lines = q.items.map((it, i) => `- ${it.room}: ${describe(it)} = ${money.format(pr.lines[i].total)}`);
+  const pr = priceQuote(q.items, q.prices, { lumpSum: q.lumpSum });
+  const showLines = !!q.showBreakdown && !pr.isLumpSum;
+  const lines = q.items.map((it, i) => `- ${it.room}: ${describe(it)}${showLines ? ' = ' + money.format(pr.lines[i].total) : ''}`);
   return [
     `*Teklif No ${q.no}* - ${painter.name || 'Boya işleri'}`,
     q.customer ? `Müşteri: ${q.customer}` : '',
     q.address ? `Adres: ${q.address}` : '',
-    '', ...lines, '',
-    `Ara toplam: ${money.format(pr.subtotal)}`,
-    pr.kdvRate ? `KDV (%${numFmt.format(pr.kdvRate)}): ${money.format(pr.kdv)}` : '',
-    `*Toplam: ${money.format(pr.total)}*`,
+    '', `*TOPLAM: ${money.format(pr.total)}*${pr.kdvRate ? ' (KDV dahil)' : ''}`, '',
+    ...lines, '',
     `Geçerlilik: ${q.validity} gün`,
     painter.phone ? `Tel: ${painter.phone}` : '',
-  ].filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0)).join('\n');
+  ].filter((x, i, arr) => x !== '' || (i > 0 && arr[i - 1] !== '')).join('\n');
 }
 
+$('#lumpSum').addEventListener('input', updateTotals);
 $('#makeQuote').addEventListener('click', () => {
-  if (!S.items.length) { $('#addItem').focus(); return; }
+  const err = $('#makeErr');
+  err.hidden = true;
+  if (!S.items.length) { err.textContent = 'Önce en az bir kalem ekleyin.'; err.hidden = false; return; }
+  const bad = S.items.filter(areaMissing);
+  if (bad.length) {
+    err.textContent = 'Ölçü eksik: ' + bad.map((x) => x.room).join(', ') + '. Alanı girin ya da kalemi silin.';
+    err.hidden = false;
+    return;
+  }
   const no = (Number(store.get('counter', 0)) || 0) + 1;
   store.set('counter', no);
   const q = {
     no, date: new Date().toISOString(),
     customer: $('#custName').value.trim(), address: $('#custAddr').value.trim(),
     items: JSON.parse(JSON.stringify(S.items)), prices: priceInput(), validity: toNum(settings.validity) || 15,
+    lumpSum: lumpValue() || 0, showBreakdown: $('#showBreakdown').checked,
   };
-  q.total = priceQuote(q.items, q.prices).total;
+  q.total = priceQuote(q.items, q.prices, { lumpSum: q.lumpSum }).total;
   S.quote = q;
   const hist = [q, ...store.get('history', [])].slice(0, 20);
   store.set('history', hist);
@@ -255,7 +299,13 @@ $('#btnWa').addEventListener('click', () => {
   if (S.quote) window.open('https://wa.me/?text=' + encodeURIComponent(waText(S.quote)), '_blank', 'noopener');
 });
 $('#btnBack').addEventListener('click', () => {
-  if (S.quote) { S.items = JSON.parse(JSON.stringify(S.quote.items)); $('#custName').value = S.quote.customer; $('#custAddr').value = S.quote.address; }
+  if (S.quote) {
+    S.items = JSON.parse(JSON.stringify(S.quote.items));
+    $('#custName').value = S.quote.customer;
+    $('#custAddr').value = S.quote.address;
+    $('#lumpSum').value = S.quote.lumpSum ? String(S.quote.lumpSum).replace('.', ',') : '';
+    $('#showBreakdown').checked = !!S.quote.showBreakdown;
+  }
   showTab('new');
   renderReview([]);
 });

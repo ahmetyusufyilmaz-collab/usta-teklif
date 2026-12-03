@@ -20,8 +20,8 @@ test('sayı kelimeleri', () => {
 test('salon 25 metrekare iki kat tavan dahil boya bizden', () => {
   const it = one('salon 25 metrekare iki kat tavan dahil boya bizden');
   assert.deepEqual(it, {
-    room: 'Salon', wallM2: 25, ceiling: true, ceilingM2: 25, coats: 2,
-    materialBy: 'usta', primer: false, putty: false, notes: [],
+    room: 'Salon', floorM2: null, wallM2: 25, ceiling: true, ceilingM2: 25, coats: 2,
+    materialBy: 'usta', materialSet: true, primer: false, putty: false, notes: [],
   });
 });
 
@@ -103,11 +103,12 @@ test('tavan alanı varsayılan olarak duvar alanı ile aynı', () => {
   assert.equal(it.ceilingM2, 33);
 });
 
-test('zemin alanı söylenirse tavan alanı zemin olur, duvar girilmeli', () => {
+test('tek odada zemin alanı: duvar = zemin x 3, tavan = zemin', () => {
   const it = one('salon zemin 20 metrekare tavan dahil');
+  assert.equal(it.floorM2, 20);
+  assert.equal(it.wallM2, 60);
   assert.equal(it.ceilingM2, 20);
-  assert.equal(it.wallM2, 0);
-  assert.match(it.notes.join(' '), /zemin/);
+  assert.ok(it.notes.includes('duvar alanı zemin × 3 ile tahmin edildi'));
 });
 
 test('genel malzeme ifadesi tüm kalemlere uygulanır', () => {
@@ -170,4 +171,69 @@ test('anlaşılmayanlar sessizce atılmaz', () => {
 test('boş metin', () => {
   assert.deepEqual(parseJob(''), { items: [], unparsed: [] });
   assert.deepEqual(parseJob('   '), { items: [], unparsed: [] });
+});
+
+// ---- Fix round 1 ----
+test('tüm daire: 120 metrekare 3+1 daire tavan dahil malzeme bizden', () => {
+  const r = parseJob('120 metrekare 3+1 daire tavan dahil malzeme bizden');
+  assert.deepEqual(r.unparsed, []);
+  assert.equal(r.items.length, 1);
+  const it = r.items[0];
+  assert.equal(it.room, 'Daire (3+1)');
+  assert.equal(it.floorM2, 120);
+  assert.equal(it.wallM2, 360);
+  assert.equal(it.ceiling, true);
+  assert.equal(it.ceilingM2, 120);
+  assert.equal(it.materialBy, 'usta');
+  assert.equal(it.materialSet, true);
+  assert.ok(it.notes.includes('duvar alanı zemin × 3 ile tahmin edildi'));
+});
+
+test('daire / ev varyantları', () => {
+  assert.equal(one('daire 120 metrekare').room, 'Daire');
+  assert.equal(one('daire 120 metrekare').wallM2, 360);
+  const z = one('zemin 90 m2');
+  assert.equal(z.room, 'Daire');
+  assert.equal(z.wallM2, 270);
+  const e = one('2+1 ev 85 metrekare');
+  assert.equal(e.room, 'Ev (2+1)');
+  assert.equal(e.floorM2, 85);
+  assert.equal(one('evin tamamı 100 metrekare').room, 'Ev');
+  assert.equal(one('evin tamamı 100 metrekare').wallM2, 300);
+});
+
+test('"üç artı bir" konuşması ve unparsed temiz', () => {
+  const r = parseJob('yüz yirmi metrekare üç artı bir daire');
+  assert.equal(r.items[0].room, 'Daire (3+1)');
+  assert.equal(r.items[0].floorM2, 120);
+  assert.deepEqual(r.unparsed, []);
+  assert.deepEqual(parseJob('3 + 1 daire 100 m2').unparsed, []);
+});
+
+test('duvar katsayısı ayarlanabilir', () => {
+  const it = parseJob('daire 100 metrekare', { wallFactor: 2.5 }).items[0];
+  assert.equal(it.wallM2, 250);
+  assert.ok(it.notes[0].includes('× 2,5'));
+});
+
+test('ortak ölçü: salon ve mutfak 30 m2 tek birleşik kalem', () => {
+  const r = parseJob('salon ve mutfak 30 m2');
+  assert.deepEqual(r.unparsed, []);
+  assert.equal(r.items.length, 1);
+  assert.equal(r.items[0].room, 'Salon + Mutfak');
+  assert.equal(r.items[0].wallM2, 30);
+});
+
+test('üç oda ortak ölçü ve ayrı ölçüler birbirine karışmaz', () => {
+  assert.equal(one('salon ve mutfak ve banyo 40 metrekare').room, 'Salon + Mutfak + Banyo');
+  const r = parseJob('salon 20 metrekare ve mutfak 10 metrekare');
+  assert.equal(r.items.length, 2);
+});
+
+test('malzeme belirtilmedi bayrağı', () => {
+  assert.equal(one('salon 20 metrekare').materialSet, false);
+  assert.equal(one('salon 20 metrekare malzeme bizden').materialSet, true);
+  assert.equal(one('daire 100 metrekare malzemeli').materialBy, 'usta');
+  const r = parseJob('salon 20 metrekare, mutfak 10 metrekare, boya müşteriden');
+  assert.deepEqual(r.items.map((i) => i.materialSet), [true, true]);
 });

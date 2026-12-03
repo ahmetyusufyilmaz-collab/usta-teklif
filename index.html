@@ -41,7 +41,8 @@
     <div class="card" id="reviewCard" hidden>
       <h2>2. Kontrol et</h2>
       <div id="unparsed" class="warn" hidden></div>
-      <div id="noPrice" class="warn" hidden>Birim fiyatlar girilmemiş, tutarlar 0 görünür. <a href="#" id="goSettings">Ayarlar'a git</a></div>
+      <div id="noPrice" class="warn" hidden></div>
+      <div id="noArea" class="warn bad" hidden></div>
       <table class="items" id="itemsTable">
         <thead><tr><th>Oda</th><th>Duvar m²</th><th>Tavan</th><th>Tavan m²</th><th>Kat</th><th>Boya</th><th>Astar</th><th>Macun</th><th>Tutar</th><th></th></tr></thead>
         <tbody id="itemsBody"></tbody>
@@ -56,6 +57,12 @@
       <input id="custName" type="text" autocomplete="off">
       <label for="custAddr" class="lbl">Adres</label>
       <input id="custAddr" type="text" autocomplete="off">
+      <label class="lbl" for="lumpSum">Götürü toplam (isteğe bağlı, KDV hariç TL)</label>
+      <input id="lumpSum" inputmode="decimal" placeholder="boşsa hesaplanan toplam kullanılır">
+      <p id="calcHint" class="note" aria-live="polite"></p>
+      <label class="chk"><input type="checkbox" id="showBreakdown"> Kalem dökümünü göster</label>
+      <p class="note">Kapalıyken müşteri yalnız toplamı ve kapsamı görür; PDF da bu seçimi izler. Götürü toplam girilirse döküm her zaman gizlenir.</p>
+      <p id="makeErr" class="warn bad" hidden role="alert"></p>
       <button type="button" id="makeQuote" class="btn primary big">Teklifi oluştur</button>
     </div>
   </section>
@@ -86,6 +93,8 @@
       <input id="s-kdvRate" data-set="kdvRate" inputmode="decimal">
       <label class="lbl" for="s-validity">Teklif geçerlilik süresi (gün)</label>
       <input id="s-validity" data-set="validity" inputmode="numeric">
+      <label class="lbl" for="s-wallFactor">Duvar alanı katsayısı (zemin m² x ?) - kaba tahmin, ölçüyle düzeltin</label>
+      <input id="s-wallFactor" data-set="wallFactor" inputmode="decimal" placeholder="3">
       <label class="lbl" for="s-defMat">Söylenmezse boyayı kim alır?</label>
       <select id="s-defMat" data-set="defaultMaterial">
         <option value="musteri">Müşteri alır</option>
@@ -112,6 +121,7 @@
     <button type="button" id="btnPrint" class="btn primary big">PDF olarak kaydet</button>
     <button type="button" id="btnWa" class="btn wa big">WhatsApp'ta gönder</button>
     <button type="button" id="btnBack" class="btn big">Düzenlemeye dön</button>
+    <p id="calcNote" class="note"></p>
   </div>
   <article id="quote" class="sheet"></article>
 </section>
