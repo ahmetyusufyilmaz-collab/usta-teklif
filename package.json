@@ -1,0 +1,11 @@
+{
+  "name": "usta-teklif",
+  "version": "1.0.0",
+  "description": "Boyacılar için sesle iş tarifinden fiyatlı teklif çıkaran, sunucusuz ve bağımlılıksız Türkçe web uygulaması.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

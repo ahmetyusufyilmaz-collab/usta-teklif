@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="t">
+  <title id="t">Usta Teklif: Konuş, teklifin hazır.</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#24345f"/>
+      <stop offset="1" stop-color="#16203a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.18" r="0.6">
+      <stop offset="0" stop-color="#b9471f" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#b9471f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#glow)"/>
+  <!-- boya silindiri işareti -->
+  <g transform="translate(120 130) scale(1.15)">
+    <rect x="0" y="0" width="300" height="300" rx="72" fill="#0f1730" stroke="#ffffff" stroke-opacity=".14" stroke-width="2"/>
+    <g transform="translate(36 34) scale(.51)">
+      <rect x="92" y="96" width="268" height="120" rx="40" fill="#e8714a"/>
+      <path d="M132 156h188" stroke="#fff" stroke-opacity=".35" stroke-width="18" stroke-linecap="round"/>
+      <path d="M360 156h36a24 24 0 0 1 24 24v44a24 24 0 0 1-24 24H260v52" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="226" y="290" width="68" height="132" rx="22" fill="#fff"/>
+    </g>
+  </g>
+  <g font-family="Georgia, 'Noto Serif', 'Times New Roman', serif" font-weight="700">
+    <text x="520" y="290" font-size="124" fill="#e8714a">Usta</text>
+    <text x="520" y="410" font-size="124" fill="#ffffff">Teklif</text>
+  </g>
+  <text x="522" y="478" font-family="system-ui, 'Segoe UI', Roboto, Arial, sans-serif" font-size="44" fill="#b7c1d9">Konuş, teklifin hazır.</text>
+  <text x="522" y="530" font-family="system-ui, 'Segoe UI', Roboto, Arial, sans-serif" font-size="26" fill="#8f9bb8">Boyacılar için sesle iş tarifi, fiyatlı teklif, PDF ve WhatsApp.</text>
+  <!-- boya şeridi -->
+  <rect x="0" y="584" width="320" height="56" fill="#b9471f"/>
+  <rect x="320" y="584" width="320" height="56" fill="#f2b632"/>
+  <rect x="640" y="584" width="320" height="56" fill="#6f9a7e"/>
+  <rect x="960" y="584" width="320" height="56" fill="#7fa7d4"/>
+</svg>
