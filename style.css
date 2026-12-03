@@ -96,3 +96,6 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 .toast { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 20; background: #7a0c06; color: #fff; padding: 12px 14px; border-radius: 10px; font-size: 16px; }
 .sheet .extras { margin: 8px 0; font-size: 14px; }
 .sheet .extras div { margin: 2px 0; }
+
+/* hidden özniteliği her zaman gizlesin (badge gibi display tanımlarını ezer) */
+[hidden] { display: none !important; }

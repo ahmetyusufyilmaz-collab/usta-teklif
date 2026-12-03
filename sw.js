@@ -1,5 +1,5 @@
 // Çevrimdışı önbellek: önce ağ (güncel dosya), ağ yoksa önbellek.
-const CACHE = 'usta-teklif-v3';
+const CACHE = 'usta-teklif-v4';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'parser.js', 'pricing.js', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', (e) => {
