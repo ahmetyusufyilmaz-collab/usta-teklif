@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f4e79">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Usta Teklif</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -60,6 +61,14 @@
       <label class="lbl" for="lumpSum">Götürü toplam (isteğe bağlı, KDV hariç TL)</label>
       <input id="lumpSum" inputmode="decimal" placeholder="boşsa hesaplanan toplam kullanılır">
       <p id="calcHint" class="note" aria-live="polite"></p>
+      <label class="lbl" for="q-kapora">Kapora (%)</label>
+      <input id="q-kapora" inputmode="decimal">
+      <label class="lbl" for="q-duration">İş süresi (gün)</label>
+      <input id="q-duration" inputmode="numeric">
+      <label class="lbl" for="q-warranty">İşçilik garantisi</label>
+      <input id="q-warranty" type="text">
+      <label class="lbl" for="q-brand">Boya markası / renk</label>
+      <input id="q-brand" type="text">
       <label class="chk"><input type="checkbox" id="showBreakdown"> Kalem dökümünü göster</label>
       <p class="note">Kapalıyken müşteri yalnız toplamı ve kapsamı görür; PDF da bu seçimi izler. Götürü toplam girilirse döküm her zaman gizlenir.</p>
       <p id="makeErr" class="warn bad" hidden role="alert"></p>
@@ -88,18 +97,34 @@
       <input id="s-primer" data-set="primer" inputmode="decimal" placeholder="örn. kendi fiyatınız">
       <label class="lbl" for="s-putty">Macun / alçı (TL/m²)</label>
       <input id="s-putty" data-set="putty" inputmode="decimal" placeholder="örn. kendi fiyatınız">
-      <label class="chk"><input type="checkbox" id="s-kdvOn" data-set="kdvOn"> KDV ekle</label>
+      <label class="chk"><input type="checkbox" id="s-kdvOn" data-set="kdvOn"> KDV ekle (vergi durumunuza göre)</label>
       <label class="lbl" for="s-kdvRate">KDV oranı (%)</label>
       <input id="s-kdvRate" data-set="kdvRate" inputmode="decimal">
       <label class="lbl" for="s-validity">Teklif geçerlilik süresi (gün)</label>
       <input id="s-validity" data-set="validity" inputmode="numeric">
-      <label class="lbl" for="s-wallFactor">Duvar alanı katsayısı (zemin m² x ?) - kaba tahmin, ölçüyle düzeltin</label>
+      <label class="lbl" for="s-wallFactor">Tüm daire: duvar alanı katsayısı (zemin m² x ?) - kaba tahmin, ölçüyle düzeltin</label>
       <input id="s-wallFactor" data-set="wallFactor" inputmode="decimal" placeholder="3">
+      <label class="lbl" for="s-roomWallFactor">Tek oda: duvar alanı katsayısı (zemin m² x ?) - kaba tahmin, ölçüyle düzeltin</label>
+      <input id="s-roomWallFactor" data-set="roomWallFactor" inputmode="decimal" placeholder="2,5">
+      <label class="lbl" for="s-roomHeight">Oda yüksekliği (m), "4'e 5" gibi ölçülerde duvar hesabı için - kaba tahmin</label>
+      <input id="s-roomHeight" data-set="roomHeight" inputmode="decimal" placeholder="2,6">
       <label class="lbl" for="s-defMat">Söylenmezse boyayı kim alır?</label>
       <select id="s-defMat" data-set="defaultMaterial">
         <option value="musteri">Müşteri alır</option>
         <option value="usta">Usta alır</option>
       </select>
+    </div>
+    <div class="card">
+      <h2>Teklif varsayılanları</h2>
+      <p class="hint">Hepsi isteğe bağlı; her teklifte ayrıca değiştirilebilir.</p>
+      <label class="lbl" for="s-kapora">Kapora (%)</label>
+      <input id="s-kapora" data-set="kapora" inputmode="decimal">
+      <label class="lbl" for="s-duration">İş süresi (gün)</label>
+      <input id="s-duration" data-set="duration" inputmode="numeric">
+      <label class="lbl" for="s-warranty">İşçilik garantisi (örn. 1 yıl)</label>
+      <input id="s-warranty" data-set="warranty" type="text">
+      <label class="lbl" for="s-brand">Boya markası / renk</label>
+      <input id="s-brand" data-set="brand" type="text">
     </div>
     <div class="card">
       <h2>Usta bilgileri</h2>
@@ -119,13 +144,16 @@
 <section id="view-quote" hidden>
   <div class="actions">
     <button type="button" id="btnPrint" class="btn primary big">PDF olarak kaydet</button>
-    <button type="button" id="btnWa" class="btn wa big">WhatsApp'ta gönder</button>
+    <a id="btnWa" class="btn wa big" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp'ta gönder</a>
+    <button type="button" id="btnCopy" class="btn big">Metni kopyala</button>
+    <p id="printHint" class="warn" hidden>Bu tarayıcıda yazdırma yok. Teklifin ekran görüntüsünü alın ya da metni kopyalayın.</p>
     <button type="button" id="btnBack" class="btn big">Düzenlemeye dön</button>
     <p id="calcNote" class="note"></p>
   </div>
   <article id="quote" class="sheet"></article>
 </section>
 
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

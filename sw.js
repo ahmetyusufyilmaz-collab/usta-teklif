@@ -1,5 +1,5 @@
-// Basit çevrimdışı önbellek: uygulama dosyaları önce önbellekten, yoksa ağdan.
-const CACHE = 'usta-teklif-v1';
+// Çevrimdışı önbellek: önce ağ (güncel dosya), ağ yoksa önbellek.
+const CACHE = 'usta-teklif-v3';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'parser.js', 'pricing.js', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -15,6 +15,14 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
   e.respondWith(
-    caches.match(e.request).then((hit) => hit || fetch(e.request).catch(() => caches.match('index.html')))
+    fetch(e.request, { cache: 'no-cache' })
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request).then((hit) => hit || caches.match('index.html')))
   );
 });

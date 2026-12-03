@@ -109,3 +109,13 @@ test('parseMoney Türkçe biçimleri', async () => {
   assert.equal(parseMoney('45000'), 45000);
   assert.equal(parseMoney(''), 0);
 });
+
+test('C8: lumpSum ve fiyatlar Türkçe binlik biçimiyle okunur, negatif 0 olur', () => {
+  const q = priceQuote([item()], { ...prices, kdvEnabled: false }, { lumpSum: '50.000' });
+  assert.equal(q.subtotal, 50000);
+  const p = priceQuote([item({ wallM2: 10, coats: 1 })], { labourPerM2: '1.500', kdvEnabled: false });
+  assert.equal(p.subtotal, 15000);
+  assert.equal(priceQuote([item()], { labourPerM2: -100 }).total, 0);
+  assert.equal(priceQuote([item()], prices, { lumpSum: -5 }).isLumpSum, false);
+  assert.equal(priceQuote([item({ wallM2: -10 })], prices).total, 0);
+});

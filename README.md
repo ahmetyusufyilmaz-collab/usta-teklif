@@ -22,7 +22,7 @@ Sonra `http://localhost:8080` adresini açın. Testler: `node --test tests/`
 - İşçilik = duvar m² x kat x işçilik fiyatı; tavan = tavan m² x kat x tavan fiyatı.
 - Boya malzemesi yalnız "boyayı usta alır" işaretliyse: (duvar + tavan m²) x kat x malzeme fiyatı.
 - Astar ve macun: (duvar + tavan m²) x birim fiyat, tek seferlik.
-- KDV isteğe bağlı (varsayılan %20). Boyayı kimin alacağı söylenmezse Ayarlar'daki varsayılan geçerli (başlangıçta "müşteri alır").
+- KDV isteğe bağlı ve varsayılan KAPALI (vergi durumunuza göre açın, oran %20). Teklifte "Fiyatlara KDV dahildir/hariçtir" satırı her zaman yazılır. Boyayı kimin alacağı söylenmezse Ayarlar'daki varsayılan geçerli (başlangıçta "müşteri alır").
 
 ## Tüm daire ve götürü teklif
 - "120 metrekare 3+1 daire tavan dahil malzeme bizden" tek kalem olur: duvar alanı = zemin x katsayı (Ayarlar, varsayılan 3; kaba tahmin, ölçüyle düzeltin), tavan = zemin.
@@ -33,7 +33,10 @@ Sonra `http://localhost:8080` adresini açın. Testler: `node --test tests/`
 
 ## Sınırlar
 - Ayrıştırıcı kural tabanlıdır; her cümleyi anlamaz. Anlaşılmayan kısımlar sarı kutuda gösterilir, her zaman tabloyu kontrol edin.
-- Söylenen m², "zemin/taban" denmedikçe boyanacak duvar alanı kabul edilir; "4'e 5" gibi ölçüler çarpılıp alan sayılır. Tavan m² başlangıçta duvar m² ile aynıdır, düzeltilebilir.
+- Söylenen m² varsayılan olarak ZEMİN alanıdır: tek odada duvar = zemin x 2,5, tüm dairede x 3 (Ayarlar'da değişir; kaba tahmin, ölçüyle düzeltin). "4'e 5" / "4 metreye 5 metre" zemin = a x b, duvar = 2 x (a+b) x oda yüksekliği (varsayılan 2,6 m). "duvar 40 metrekare" denirse m² doğrudan duvardır ve tavan = duvar / 2,5. Tavan m² varsayılan olarak zemindir.
 - Sesle yazma tarayıcıya bağlıdır (en iyisi Android Chrome, internet ve https/localhost gerekir). Olmayan yerde yazarak devam edilir.
 - localStorage temizlenirse ayarlar ve geçmiş silinir; yalnız son 20 teklif tutulur.
 - "PDF" tarayıcının yazdır penceresiyle üretilir.
+
+## Teklif alanları
+Kapora %, iş süresi, işçilik garantisi ve boya markası/rengi isteğe bağlıdır; Ayarlar'da varsayılan tutulur, her teklifte değiştirilebilir. "Metni kopyala" teklifi düz metin olarak panoya alır.
