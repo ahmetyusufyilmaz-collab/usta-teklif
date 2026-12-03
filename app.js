@@ -14,13 +14,16 @@ const plainMoney = (n) => moneyFmt.format(Number(n) || 0);
 
 /* ---------- Depolama ve bildirim ---------- */
 let toastTimer = null;
-function notify(msg) {
+function notify(msg, tone = 'err') {
   const t = $('#toast');
   t.textContent = msg;
+  t.className = 'toast ' + tone;
   t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
+  toastTimer = setTimeout(() => { t.hidden = true; }, tone === 'ok' ? 2200 : 6000);
 }
+const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const icon = (name) => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const store = {
   get(k, d) { try { const v = localStorage.getItem('ut.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) {
@@ -52,17 +55,34 @@ const priceInput = (s = settings) => ({
   primerPerM2: parseMoney(s.primer), puttyPerM2: parseMoney(s.putty), kdvEnabled: !!s.kdvOn, kdvRate: parseMoney(s.kdvRate),
 });
 
-/* ---------- Sekmeler ---------- */
+/* ---------- Sekmeler ve adımlar ---------- */
+function setStep(n) {
+  $$('#steps li').forEach((li) => {
+    const s = Number(li.dataset.step);
+    li.classList.toggle('done', s < n);
+    if (s === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+  });
+}
+const PRICE_KEYS = ['labour', 'ceiling', 'material', 'primer', 'putty'];
+function updateWelcome() {
+  $('#welcome').hidden = PRICE_KEYS.some((k) => parseMoney(settings[k]) > 0);
+}
 function showTab(name) {
   $('#view-quote').hidden = true;
   $('#main').hidden = false;
+  document.body.classList.remove('has-actions');
+  $('#steps').hidden = name !== 'new';
+  if (name === 'new') setStep($('#reviewCard').hidden ? 1 : 2);
   $$('[id^="tab-"]').forEach((el) => { el.hidden = el.id !== 'tab-' + name; });
   $$('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
   if (name === 'history') renderHistory();
   window.scrollTo(0, 0);
 }
 $$('.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
-$('#noPrice').addEventListener('click', (e) => { if (e.target.closest('a')) { e.preventDefault(); showTab('settings'); } });
+document.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]');
+  if (go) { e.preventDefault(); showTab(go.dataset.go); }
+});
 
 /* ---------- Ses girişi ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -85,8 +105,10 @@ if (!SR) {
   let lastText = '';
   const setUi = (on) => {
     listening = on;
-    $('#mic').setAttribute('aria-pressed', String(on));
-    $('#micLabel').textContent = on ? 'Dinliyorum... bitirmek için dokun' : 'Konuşmak için dokun';
+    const mic = $('#mic');
+    mic.setAttribute('aria-pressed', String(on));
+    mic.dataset.state = on ? 'listening' : errMsg ? 'error' : 'idle';
+    $('#micLabel').textContent = on ? 'Dinliyorum… bitirmek için dokun' : errMsg ? 'Tekrar denemek için dokun' : 'Konuşmak için dokun';
     if (!on && !errMsg) $('#interim').textContent = '';
   };
   $('#mic').addEventListener('click', () => {
@@ -131,6 +153,7 @@ $('#clearBtn').addEventListener('click', () => {
   S.items = [];
   $('#reviewCard').hidden = true;
   $('#quoteForm').hidden = true;
+  setStep(1);
 });
 
 const QFIELDS = { kapora: '#q-kapora', duration: '#q-duration', warranty: '#q-warranty', brand: '#q-brand' };
@@ -159,12 +182,13 @@ const numVal = (n) => (n === 0 || n == null ? '0' : String(n).replace('.', ','))
 function renderReview(unparsed = []) {
   $('#reviewCard').hidden = false;
   $('#quoteForm').hidden = false;
+  setStep(2);
   const u = $('#unparsed');
   u.hidden = !unparsed.length;
   u.innerHTML = unparsed.length
-    ? '<strong>Anlaşılmayanlar (kontrol edin, gerekirse kalem ekleyin):</strong><ul>' + unparsed.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>'
+    ? `<span class="notice-head">${icon('info')}Anlaşılmayanlar</span><span>Kontrol edin, gerekirse kalem ekleyin:</span><ul>` + unparsed.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>'
     : '';
-  $('#itemsBody').innerHTML = S.items.length ? S.items.map(rowHtml).join('') : '<tr><td colspan="10">Kalem yok. "Kalem ekle" ile ekleyin.</td></tr>';
+  $('#itemsBody').innerHTML = S.items.length ? S.items.map(rowHtml).join('') : '<p class="empty">Kalem yok. "Kalem ekle" ile ekleyin.</p>';
   updateTotals();
 }
 
@@ -172,24 +196,32 @@ const areaMissing = (it) => !(toNum(it.wallM2) > 0 || (it.ceiling && toNum(it.ce
 const matText = (it) => (it.materialBy === 'usta' ? 'usta alır' : 'müşteri alır');
 
 function rowHtml(it, i) {
-  const chk = (f, on) => `<input type="checkbox" data-f="${esc(f)}" aria-label="${esc(f)}" ${on ? 'checked' : ''}>`;
+  const sw = (f, on, label) => `<label class="chip"><input type="checkbox" class="vh" role="switch" data-f="${esc(f)}" ${on ? 'checked' : ''}><span class="chip-ui"><span class="mini" aria-hidden="true"></span>${esc(label)}</span></label>`;
   const sel = it.materialSet ? it.materialBy : '';
+  const rad = (v, label) => `<label><input type="radio" class="vh" name="mat-${esc(i)}" data-f="materialBy" value="${esc(v)}" ${sel === v ? 'checked' : ''}><span>${esc(label)}</span></label>`;
   const notes = Array.isArray(it.notes) ? it.notes : [];
-  return `<tr data-i="${esc(i)}">
-    <td data-label="Oda"><input type="text" data-f="room" value="${esc(it.room)}"><span class="badge" data-badge hidden>ölçü eksik</span>${notes.length ? `<div class="small">${esc(notes.join('; '))}</div>` : ''}</td>
-    <td data-label="Duvar m²"><input inputmode="decimal" data-f="wallM2" value="${esc(numVal(it.wallM2))}"></td>
-    <td data-label="Tavan boyanacak">${chk('ceiling', it.ceiling)}</td>
-    <td data-label="Tavan m²"><input inputmode="decimal" data-f="ceilingM2" value="${esc(numVal(it.ceilingM2))}"></td>
-    <td data-label="Kat"><input inputmode="numeric" data-f="coats" value="${esc(numVal(it.coats))}"></td>
-    <td data-label="Boya kimden" class="matcell"><select data-f="materialBy" aria-label="Boya kimden">
-      <option value="" ${sel === '' ? 'selected' : ''}>Belirtilmedi</option>
-      <option value="usta" ${sel === 'usta' ? 'selected' : ''}>Usta alır</option>
-      <option value="musteri" ${sel === 'musteri' ? 'selected' : ''}>Müşteri alır</option></select><div class="small" data-matnote></div></td>
-    <td data-label="Astar">${chk('primer', it.primer)}</td>
-    <td data-label="Macun / alçı">${chk('putty', it.putty)}</td>
-    <td data-label="Tutar" class="amount" data-amount></td>
-    <td data-label=""><button type="button" class="del" data-del aria-label="Kalemi sil">Sil</button></td>
-  </tr>`;
+  return `<article class="item" data-i="${esc(i)}">
+    <div class="item-head">
+      <input type="text" class="room" data-f="room" aria-label="Oda adı" value="${esc(it.room)}">
+      <button type="button" class="del" data-del aria-label="Kalemi sil">${icon('trash')}</button>
+    </div>
+    <div class="item-flags"><span class="badge" data-badge hidden>${icon('alert')}ölçü eksik</span>${notes.length ? `<span class="small">${esc(notes.join('; '))}</span>` : ''}</div>
+    <div class="item-body">
+      <div class="fields">
+        <label class="fld"><span>Duvar</span><span class="inp"><input inputmode="decimal" data-f="wallM2" value="${esc(numVal(it.wallM2))}"><span class="unit">m²</span></span></label>
+        <label class="fld" data-ceilfld><span>Tavan</span><span class="inp"><input inputmode="decimal" data-f="ceilingM2" value="${esc(numVal(it.ceilingM2))}"><span class="unit">m²</span></span></label>
+        <label class="fld"><span>Kat</span><input inputmode="numeric" data-f="coats" value="${esc(numVal(it.coats))}"></label>
+      </div>
+      <div>
+        <div class="switches">${sw('ceiling', it.ceiling, 'Tavan')}${sw('primer', it.primer, 'Astar')}${sw('putty', it.putty, 'Macun / alçı')}</div>
+        <fieldset class="matcell"><legend>Boya kimden?</legend>
+          <div class="seg">${rad('usta', 'Usta alır')}${rad('musteri', 'Müşteri alır')}</div>
+          <div class="small" data-matnote></div>
+        </fieldset>
+      </div>
+    </div>
+    <div class="item-foot"><span>Tutar</span><strong data-amount></strong></div>
+  </article>`;
 }
 
 const lumpValue = () => Math.max(0, parseMoney($('#lumpSum').value));
@@ -197,7 +229,7 @@ const currentQuotePricing = () => priceQuote(S.items, priceInput(), { lumpSum: l
 
 function updateTotals() {
   const q = currentQuotePricing();
-  $$('#itemsBody tr[data-i]').forEach((tr) => {
+  $$('#itemsBody [data-i]').forEach((tr) => {
     const idx = Number(tr.dataset.i);
     const l = q.lines[idx];
     const it = S.items[idx];
@@ -206,27 +238,50 @@ function updateTotals() {
     tr.classList.toggle('no-area', miss);
     $('[data-badge]', tr).hidden = !miss;
     tr.classList.toggle('need-mat', !it.materialSet);
+    $('[data-ceilfld]', tr).classList.toggle('off', !it.ceiling);
     $('[data-matnote]', tr).textContent = it.materialSet ? '' : 'belirtilmedi, şimdilik ' + matText(it) + ' sayılıyor';
   });
-  $('#liveTotals').innerHTML = totalsHtml(q) + (q.isLumpSum ? `<dt>Hesaplanan ara toplam</dt><dd>${money.format(q.calculatedSubtotal)}</dd>` : '');
+  $('#liveTotals').innerHTML = totalsHtml(q) + (q.isLumpSum ? `<dt class="sub">Hesaplanan ara toplam</dt><dd class="sub">${money.format(q.calculatedSubtotal)}</dd>` : '');
+  countUp($('#liveTotals dd.grand'), q.total);
   $('#calcHint').textContent = 'Hesaplanan ara toplam: ' + plainMoney(q.calculatedSubtotal) + (q.isLumpSum ? ' (götürü toplam kullanılacak)' : '');
   // Götürü toplamda birim fiyat eksikliği teklifi etkilemez: uyarı gösterilmez.
   const mp = q.isLumpSum ? [] : missingPrices(S.items, priceInput());
   const box = $('#noPrice');
   box.hidden = !mp.length;
   box.innerHTML = mp.length
-    ? `<strong>Eksik birim fiyat:</strong> ${mp.map((x) => esc(x.label)).join(', ')}. Bu fiyat 0 olduğu için ilgili tutarlar 0 TL görünür. <a href="#">Ayarlar'a git</a>`
+    ? `<span class="notice-head">${icon('alert')}Eksik birim fiyat</span><span>${mp.map((x) => esc(x.label)).join(', ')}. Bu fiyat 0 olduğu için ilgili tutarlar 0 TL görünür.</span><span><button type="button" class="btn-mini" data-go="settings">Ayarlar'a git ${icon('arrow')}</button></span>`
     : '';
   const bad = S.items.filter(areaMissing).map((x) => x.room);
   const na = $('#noArea');
   na.hidden = !bad.length;
-  na.textContent = bad.length ? `Ölçü eksik: ${bad.join(', ')}. Alanı girin ya da kalemi silin; aksi halde teklif oluşturulamaz.` : '';
+  na.innerHTML = bad.length ? `<span class="notice-head">${icon('alert')}Ölçü eksik</span><span>${esc(bad.join(', '))}: alanı girin ya da kalemi silin; aksi halde teklif oluşturulamaz.</span>` : '';
+}
+
+// Toplam değişince kısa sayaç animasyonu (hareket azaltmada kapalı).
+let shownTotal = 0;
+let countRaf = 0;
+function countUp(el, target) {
+  cancelAnimationFrame(countRaf);
+  const from = shownTotal;
+  shownTotal = target;
+  if (!el) return;
+  if (reduceMotion() || from === target || typeof requestAnimationFrame !== 'function') { el.textContent = plainMoney(target); return; }
+  const t0 = performance.now();
+  const dur = 450;
+  el.textContent = plainMoney(from);
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur);
+    const e = 1 - Math.pow(1 - k, 3);
+    el.textContent = plainMoney(k < 1 ? from + (target - from) * e : target);
+    if (k < 1) countRaf = requestAnimationFrame(step);
+  };
+  countRaf = requestAnimationFrame(step);
 }
 
 function totalsHtml(q) {
   return `<dt>Ara toplam</dt><dd>${money.format(q.subtotal)}</dd>` +
     (q.kdvRate ? `<dt>KDV (%${numFmt.format(q.kdvRate)})</dt><dd>${money.format(q.kdv)}</dd>` : '') +
-    `<dt class="grand">Toplam</dt><dd class="grand">${money.format(q.total)}</dd>`;
+    `<dt class="grand">Toplam${q.kdvRate ? ' (KDV dahil)' : ''}</dt><dd class="grand">${money.format(q.total)}</dd>`;
 }
 
 const body = $('#itemsBody');
@@ -234,7 +289,7 @@ function onEdit(e) {
   const el = e.target;
   const f = el.dataset.f;
   if (!f) return;
-  const tr = el.closest('tr');
+  const tr = el.closest('[data-i]');
   const it = S.items[Number(tr.dataset.i)];
   if (!it) return;
   if (el.type === 'checkbox') {
@@ -259,13 +314,13 @@ body.addEventListener('change', onEdit);
 body.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-del]');
   if (!btn) return;
-  S.items.splice(Number(btn.closest('tr').dataset.i), 1);
+  S.items.splice(Number(btn.closest('[data-i]').dataset.i), 1);
   renderReview(currentUnparsed());
 });
 $('#addItem').addEventListener('click', () => {
   S.items.push(blankItem());
   renderReview(currentUnparsed());
-  const rows = $$('#itemsBody tr[data-i]');
+  const rows = $$('#itemsBody [data-i]');
   rows[rows.length - 1]?.querySelector('input')?.focus();
 });
 function currentUnparsed() {
@@ -305,21 +360,30 @@ function renderQuote(q) {
     ? `<dl class="totals"><dt>Ara toplam</dt><dd>${money.format(pr.subtotal)}</dd><dt>KDV (%${numFmt.format(pr.kdvRate)})</dt><dd>${money.format(pr.kdv)}</dd></dl>`
     : '';
   const ex = extraLines(q, pr);
-  const exHtml = ex.length ? `<div class="extras">${ex.map((x) => `<div><strong>${esc(x.label)}:</strong> ${esc(x.value)}</div>`).join('')}</div>` : '';
+  const exHtml = ex.length ? `<div class="extras">${ex.map((x) => `<div><span>${esc(x.label)}</span><b>${esc(x.value)}</b></div>`).join('')}</div>` : '';
   const logo = safeLogo(painter.logo);
+  const name = painter.name || 'Boya işleri';
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toLocaleUpperCase('tr-TR');
   $('#quote').innerHTML = `
-    <header>
-      <div class="who">${logo ? `<img src="${esc(logo)}" alt="Logo">` : ''}
-        <div><h3>${esc(painter.name || 'Boya işleri')}</h3>${painter.phone ? `<div>Tel: ${esc(painter.phone)}</div>` : ''}</div></div>
-      <div class="meta"><strong>TEKLİF</strong><br>No: ${esc(q.no)}<br>Tarih: ${esc(fmtDate(q.date))}</div>
+    <header class="lh-band">
+      <div class="who">${logo ? `<img src="${esc(logo)}" alt="Logo">` : `<span class="mono" aria-hidden="true">${esc(initials)}</span>`}
+        <div><h3>${esc(name)}</h3>${painter.phone ? `<div class="tel">Tel: ${esc(painter.phone)}</div>` : ''}</div></div>
+      <div class="meta"><span class="kind">TEKLİF</span><span class="no">No ${esc(q.no)}</span><span class="date">Tarih: ${esc(fmtDate(q.date))}</span></div>
     </header>
-    <div><strong>Müşteri:</strong> ${esc(q.customer || '-')}<br><strong>Adres:</strong> ${esc(q.address || '-')}</div>
-    <div class="bigtotal"><span>TOPLAM${pr.kdvRate ? ' (KDV dahil)' : ''}</span><strong>${money.format(pr.total)}</strong></div>
-    ${dl}
-    ${exHtml}
-    <table><thead><tr><th>${showLines ? 'Kalem' : 'Kapsam'}</th>${showLines ? '<th class="r">Tutar</th>' : ''}</tr></thead><tbody>${rows}</tbody></table>
-    <p class="terms">${esc(kdvLine(pr))} Bu teklif ${esc(fmtDate(q.date))} tarihinden itibaren ${esc(q.validity)} gün geçerlidir.
-      Kesin ölçüler iş başında yerinde doğrulanır; kapsam dışı işler ayrıca fiyatlandırılır.</p>`;
+    <div class="sheet-body">
+      <div class="cust"><div><span>Müşteri</span><strong>${esc(q.customer || '-')}</strong></div><div><span>Adres</span><strong>${esc(q.address || '-')}</strong></div></div>
+      <div class="bigtotal"><span>Toplam${pr.kdvRate ? ' (KDV dahil)' : ''}</span><strong>${money.format(pr.total)}</strong></div>
+      ${dl}
+      ${exHtml}
+      <h4 class="sec-title">${showLines ? 'Kalemler' : 'İşin kapsamı'}</h4>
+      <table><thead><tr><th>${showLines ? 'Kalem' : 'Kapsam'}</th>${showLines ? '<th class="r">Tutar</th>' : ''}</tr></thead><tbody>${rows}</tbody></table>
+      <div class="terms">
+        <p class="kdv">${esc(kdvLine(pr))}</p>
+        <p>Bu teklif ${esc(fmtDate(q.date))} tarihinden itibaren ${esc(q.validity)} gün geçerlidir.</p>
+        <p>Kesin ölçüler iş başında yerinde doğrulanır; kapsam dışı işler ayrıca fiyatlandırılır.</p>
+      </div>
+      <div class="sign"><div>Usta</div><div>Müşteri onayı</div></div>
+    </div>`;
   $('#calcNote').textContent = pr.isLumpSum
     ? `Götürü toplam kullanıldı, döküm müşteriye gösterilmez. Hesaplanan ara toplam: ${plainMoney(pr.calculatedSubtotal)} (karşılaştırma için, çıktıda yok).`
     : '';
@@ -327,6 +391,9 @@ function renderQuote(q) {
   $('#printHint').hidden = typeof window.print === 'function';
   $('#main').hidden = true;
   $('#view-quote').hidden = false;
+  $('#steps').hidden = false;
+  setStep(3);
+  document.body.classList.add('has-actions');
   window.scrollTo(0, 0);
 }
 
@@ -396,7 +463,7 @@ async function copyText(text) {
 $('#btnCopy').addEventListener('click', async () => {
   if (!S.quote) return;
   const ok = await copyText(waText(S.quote));
-  notify(ok ? 'Teklif metni kopyalandı.' : 'Kopyalanamadı. Metni WhatsApp düğmesinden gönderin.');
+  notify(ok ? 'Teklif metni kopyalandı.' : 'Kopyalanamadı. Metni WhatsApp düğmesinden gönderin.', ok ? 'ok' : 'err');
 });
 $('#btnBack').addEventListener('click', () => {
   if (S.quote) {
@@ -415,8 +482,8 @@ $('#btnBack').addEventListener('click', () => {
 function renderHistory() {
   const hist = store.get('history', []);
   $('#historyList').innerHTML = Array.isArray(hist) && hist.length
-    ? hist.map((q, i) => `<li><button type="button" data-h="${esc(i)}">No ${esc(q.no)} · ${esc(q.customer || 'Müşteri adı yok')}<br><small>${esc(fmtDate(q.date))} · ${money.format(q.total || 0)}</small></button></li>`).join('')
-    : '<li class="note">Henüz teklif yok.</li>';
+    ? hist.map((q, i) => `<li><button type="button" data-h="${esc(i)}"><span class="h-no" aria-label="Teklif no">${esc(q.no)}</span><span class="h-main"><strong>${esc(q.customer || 'Müşteri adı yok')}</strong><small>${esc(fmtDate(q.date))}</small></span><span class="h-amt">${money.format(q.total || 0)}</span></button></li>`).join('')
+    : '<li class="empty-hist">Henüz teklif yok. İlk teklifin burada görünecek.</li>';
 }
 $('#historyList').addEventListener('click', (e) => {
   const b = e.target.closest('[data-h]');
@@ -426,12 +493,18 @@ $('#historyList').addEventListener('click', (e) => {
 });
 
 /* ---------- Ayarlar ---------- */
+let saveTimer = null;
+function savedToast(ok) {
+  clearTimeout(saveTimer);
+  if (ok) saveTimer = setTimeout(() => notify('Kaydedildi', 'ok'), 700);
+}
 $$('[data-set]').forEach((el) => {
   const k = el.dataset.set;
   if (el.type === 'checkbox') el.checked = !!settings[k]; else el.value = settings[k] ?? '';
   el.addEventListener('input', () => {
     settings[k] = el.type === 'checkbox' ? el.checked : el.value;
-    store.set('settings', settings);
+    savedToast(store.set('settings', settings));
+    updateWelcome();
     if (k === 'defaultMaterial') {
       // Malzemesi açıkça söylenmemiş kalemler yeni varsayılana uyar.
       const def = settings.defaultMaterial === 'usta' ? 'usta' : 'musteri';
@@ -443,8 +516,9 @@ $$('[data-set]').forEach((el) => {
 });
 $$('[data-painter]').forEach((el) => {
   el.value = painter[el.dataset.painter] || '';
-  el.addEventListener('input', () => { painter[el.dataset.painter] = el.value; store.set('painter', painter); });
+  el.addEventListener('input', () => { painter[el.dataset.painter] = el.value; savedToast(store.set('painter', painter)); });
 });
+updateWelcome();
 
 function showLogo() {
   const logo = safeLogo(painter.logo);

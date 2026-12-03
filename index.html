@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f4e79">
+<meta name="theme-color" content="#16203a">
+<meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Usta Teklif</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,146 +12,280 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- Simge seti: <use href="#i-..."> ile kullanılır; renkler CSS'ten (fill / currentColor) gelir. -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-roller" viewBox="0 0 32 32"><rect x="3" y="4" width="21" height="10" rx="3.5"/><path d="M6.5 8.5h14" stroke="#fff" stroke-opacity=".4" stroke-width="1.6" stroke-linecap="round"/><path d="M24 9h2.6A1.9 1.9 0 0 1 28.5 10.9v3.6a1.9 1.9 0 0 1-1.9 1.9H15.5v3.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="12.6" y="19.4" width="5.8" height="9.6" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm5.5-3.5a5.5 5.5 0 0 1-11 0H4.6a7.4 7.4 0 0 0 6.4 7.3V21h2v-2.7a7.4 7.4 0 0 0 6.4-7.3z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10.3 3h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9L6 13V11L4.2 9.4l1.7-2.9 2.3.8 1.6-.9z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.8 12.2h8.8L17.2 7M10.3 10.5v5.5M13.7 10.5v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.8 19.5h18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5v4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.25" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.25" fill="currentColor"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 3.5h8l4.5 4.5v12.5H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M12 3.6a8.4 8.4 0 0 0-7.3 12.6L3.6 20.4l4.3-1.1A8.4 8.4 0 1 0 12 3.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.6c.3 2.9 2.6 5.5 5.6 6.1l1.1-1.4-1.8-.9-.8.8c-1-.4-1.9-1.3-2.4-2.4l.8-.8-.8-1.8z" fill="currentColor"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6.4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2.1" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.3 5.6 1.2-4.4 3.6 1.1 5.6L12 16.5l-4.2 2.7 1.1-5.6-4.4-3.6 5.6-1.2z" fill="currentColor"/></symbol>
+</svg>
+
 <header class="top">
-  <h1>Usta Teklif</h1>
+  <div class="brand">
+    <svg class="brand-mark" aria-hidden="true"><use href="#i-roller"/></svg>
+    <div class="brand-text">
+      <h1><span>Usta</span> Teklif</h1>
+      <p class="promise">Konuş, teklifin hazır.</p>
+    </div>
+  </div>
   <nav class="tabs" aria-label="Bölümler">
-    <button type="button" data-tab="new" class="active">Yeni teklif</button>
-    <button type="button" data-tab="history">Geçmiş</button>
-    <button type="button" data-tab="settings">Ayarlar</button>
+    <button type="button" data-tab="new" class="active"><svg class="i" aria-hidden="true"><use href="#i-new"/></svg><span>Yeni teklif</span></button>
+    <button type="button" data-tab="history"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span>Geçmiş</span></button>
+    <button type="button" data-tab="settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span>Ayarlar</span></button>
   </nav>
+  <div class="swatch-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 </header>
 
+<nav id="steps" class="steps" aria-label="Teklif adımları">
+  <ol>
+    <li data-step="1" aria-current="step"><span class="dot"><span class="n">1</span><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span class="txt">Anlat</span></li>
+    <li data-step="2"><span class="dot"><span class="n">2</span><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span class="txt">Kontrol et</span></li>
+    <li data-step="3"><span class="dot"><span class="n">3</span><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span class="txt">Teklif</span></li>
+  </ol>
+</nav>
+
 <main id="main">
-  <section id="tab-new">
-    <div class="card">
-      <h2>1. İşi anlat</h2>
-      <p class="hint">Örnek: "salon yirmi beş metrekare iki kat tavan dahil boya bizden, mutfak 12,5 m2 tek kat"</p>
-      <button type="button" id="mic" class="mic" aria-pressed="false">
-        <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg>
-        <span id="micLabel">Konuşmak için dokun</span>
+  <section id="tab-new" class="tab">
+    <div class="card welcome" id="welcome" hidden>
+      <div class="welcome-swatches" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h2>Hoş geldin usta</h2>
+      <p>Önce kendi fiyatlarını gir, 1 dakika sürer. Uygulama piyasa fiyatı uydurmaz; hesap tamamen senin fiyatlarınla yapılır.</p>
+      <button type="button" class="btn primary" data-go="settings">Fiyatlarımı gir <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    </div>
+
+    <div class="card hero">
+      <h2 class="step-title"><span class="num" aria-hidden="true">1</span>İşi anlat</h2>
+      <button type="button" id="mic" class="mic" aria-pressed="false" data-state="idle">
+        <span class="orb" aria-hidden="true">
+          <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+          <svg class="ico-mic"><use href="#i-mic"/></svg>
+          <svg class="ico-stop"><use href="#i-stop"/></svg>
+        </span>
+        <span id="micLabel" class="mic-label">Konuşmak için dokun</span>
       </button>
       <p id="interim" class="interim" aria-live="polite"></p>
-      <p id="micNote" class="note" hidden>Bu tarayıcıda sesle yazma yok. Aşağıya yazarak devam edebilirsiniz (telefonda Chrome önerilir).</p>
-      <label for="jobText" class="lbl">İş tarifi (düzenleyebilirsiniz)</label>
-      <textarea id="jobText" rows="5" placeholder="Konuşun ya da buraya yazın"></textarea>
+      <p id="micNote" class="notice info" hidden><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Bu tarayıcıda sesle yazma yok. Aşağıya yazarak devam edebilirsin (telefonda Chrome önerilir).</span></p>
+      <label for="jobText" class="lbl">İş tarifi <span class="lbl-aside">düzenleyebilirsin</span></label>
+      <textarea id="jobText" rows="4" placeholder="Örn: salon yirmi beş metrekare iki kat tavan dahil boya bizden, mutfak 12,5 m2 tek kat"></textarea>
       <div class="row">
-        <button type="button" id="parseBtn" class="btn primary">Çözümle</button>
-        <button type="button" id="clearBtn" class="btn">Temizle</button>
+        <button type="button" id="parseBtn" class="btn primary grow">Çözümle <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        <button type="button" id="clearBtn" class="btn ghost">Temizle</button>
       </div>
     </div>
 
     <div class="card" id="reviewCard" hidden>
-      <h2>2. Kontrol et</h2>
-      <div id="unparsed" class="warn" hidden></div>
-      <div id="noPrice" class="warn" hidden></div>
-      <div id="noArea" class="warn bad" hidden></div>
-      <table class="items" id="itemsTable">
-        <thead><tr><th>Oda</th><th>Duvar m²</th><th>Tavan</th><th>Tavan m²</th><th>Kat</th><th>Boya</th><th>Astar</th><th>Macun</th><th>Tutar</th><th></th></tr></thead>
-        <tbody id="itemsBody"></tbody>
-      </table>
-      <button type="button" id="addItem" class="btn">+ Kalem ekle</button>
-      <dl class="totals live" id="liveTotals"></dl>
+      <h2 class="step-title"><span class="num" aria-hidden="true">2</span>Kontrol et</h2>
+      <div id="unparsed" class="notice warn" hidden></div>
+      <div id="noPrice" class="notice warn" hidden></div>
+      <div id="noArea" class="notice bad" hidden></div>
+      <div class="items" id="itemsBody"></div>
+      <button type="button" id="addItem" class="btn dashed"><svg class="i" aria-hidden="true"><use href="#i-new"/></svg> Kalem ekle</button>
+      <dl class="totals live" id="liveTotals" aria-live="polite"></dl>
     </div>
 
     <div class="card" id="quoteForm" hidden>
-      <h2>3. Teklifi hazırla</h2>
-      <label for="custName" class="lbl">Müşteri adı</label>
-      <input id="custName" type="text" autocomplete="off">
-      <label for="custAddr" class="lbl">Adres</label>
-      <input id="custAddr" type="text" autocomplete="off">
-      <label class="lbl" for="lumpSum">Götürü toplam (isteğe bağlı, KDV hariç TL)</label>
-      <input id="lumpSum" inputmode="decimal" placeholder="boşsa hesaplanan toplam kullanılır">
-      <p id="calcHint" class="note" aria-live="polite"></p>
-      <label class="lbl" for="q-kapora">Kapora (%)</label>
-      <input id="q-kapora" inputmode="decimal">
-      <label class="lbl" for="q-duration">İş süresi (gün)</label>
-      <input id="q-duration" inputmode="numeric">
-      <label class="lbl" for="q-warranty">İşçilik garantisi</label>
-      <input id="q-warranty" type="text">
-      <label class="lbl" for="q-brand">Boya markası / renk</label>
-      <input id="q-brand" type="text">
-      <label class="chk"><input type="checkbox" id="showBreakdown"> Kalem dökümünü göster</label>
-      <p class="note">Kapalıyken müşteri yalnız toplamı ve kapsamı görür; PDF da bu seçimi izler. Götürü toplam girilirse döküm her zaman gizlenir.</p>
-      <p id="makeErr" class="warn bad" hidden role="alert"></p>
-      <button type="button" id="makeQuote" class="btn primary big">Teklifi oluştur</button>
+      <h2 class="step-title"><span class="num" aria-hidden="true">3</span>Teklifi hazırla</h2>
+      <div class="grid2">
+        <div class="field">
+          <label for="custName" class="lbl">Müşteri adı</label>
+          <input id="custName" type="text" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="custAddr" class="lbl">Adres</label>
+          <input id="custAddr" type="text" autocomplete="off">
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl" for="lumpSum">Götürü toplam <span class="lbl-aside">isteğe bağlı, KDV hariç</span></label>
+        <div class="inp"><input id="lumpSum" inputmode="decimal" placeholder="Boşsa hesaplanan toplam" aria-describedby="calcHint"><span class="unit">TL</span></div>
+        <p id="calcHint" class="help" aria-live="polite"></p>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl" for="q-kapora">Kapora</label>
+          <div class="inp"><input id="q-kapora" inputmode="decimal"><span class="unit">%</span></div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="q-duration">İş süresi</label>
+          <div class="inp"><input id="q-duration" inputmode="numeric"><span class="unit">gün</span></div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="q-warranty">İşçilik garantisi</label>
+          <input id="q-warranty" type="text">
+        </div>
+        <div class="field">
+          <label class="lbl" for="q-brand">Boya markası / renk</label>
+          <input id="q-brand" type="text">
+        </div>
+      </div>
+      <label class="switch-row">
+        <span class="sr-text"><strong>Kalem dökümünü göster</strong><small>Kapalıyken müşteri yalnız toplamı ve kapsamı görür; PDF de bu seçimi izler. Götürü toplam girilirse döküm her zaman gizlenir.</small></span>
+        <input type="checkbox" id="showBreakdown" class="vh" role="switch"><span class="track" aria-hidden="true"></span>
+      </label>
+      <p id="makeErr" class="notice bad" hidden role="alert"></p>
+      <button type="button" id="makeQuote" class="btn primary big"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg> Teklifi oluştur</button>
     </div>
   </section>
 
-  <section id="tab-history" hidden>
+  <section id="tab-history" class="tab" hidden>
     <div class="card">
       <h2>Son teklifler</h2>
+      <p class="hint">Bu cihazdaki son 20 teklif. Açmak için dokun.</p>
       <ul id="historyList" class="history"></ul>
     </div>
   </section>
 
-  <section id="tab-settings" hidden>
+  <section id="tab-settings" class="tab" hidden>
     <div class="card">
-      <h2>Birim fiyatlar</h2>
-      <p class="hint">Fiyatları siz girin; uygulama piyasa fiyatı önermez. Kat başına TL/m² olarak girin.</p>
-      <label class="lbl" for="s-labour">İşçilik (TL/m², kat başına)</label>
-      <input id="s-labour" data-set="labour" inputmode="decimal" placeholder="örn. kendi fiyatınız">
-      <label class="lbl" for="s-ceiling">Tavan işçiliği (TL/m², kat başına)</label>
-      <input id="s-ceiling" data-set="ceiling" inputmode="decimal" placeholder="örn. kendi fiyatınız">
-      <label class="lbl" for="s-material">Boya malzemesi (TL/m², kat başına)</label>
-      <input id="s-material" data-set="material" inputmode="decimal" placeholder="örn. kendi fiyatınız">
-      <label class="lbl" for="s-primer">Astar (TL/m²)</label>
-      <input id="s-primer" data-set="primer" inputmode="decimal" placeholder="örn. kendi fiyatınız">
-      <label class="lbl" for="s-putty">Macun / alçı (TL/m²)</label>
-      <input id="s-putty" data-set="putty" inputmode="decimal" placeholder="örn. kendi fiyatınız">
-      <label class="chk"><input type="checkbox" id="s-kdvOn" data-set="kdvOn"> KDV ekle (vergi durumunuza göre)</label>
-      <label class="lbl" for="s-kdvRate">KDV oranı (%)</label>
-      <input id="s-kdvRate" data-set="kdvRate" inputmode="decimal">
-      <label class="lbl" for="s-validity">Teklif geçerlilik süresi (gün)</label>
-      <input id="s-validity" data-set="validity" inputmode="numeric">
-      <label class="lbl" for="s-wallFactor">Tüm daire: duvar alanı katsayısı (zemin m² x ?) - kaba tahmin, ölçüyle düzeltin</label>
-      <input id="s-wallFactor" data-set="wallFactor" inputmode="decimal" placeholder="3">
-      <label class="lbl" for="s-roomWallFactor">Tek oda: duvar alanı katsayısı (zemin m² x ?) - kaba tahmin, ölçüyle düzeltin</label>
-      <input id="s-roomWallFactor" data-set="roomWallFactor" inputmode="decimal" placeholder="2,5">
-      <label class="lbl" for="s-roomHeight">Oda yüksekliği (m), "4'e 5" gibi ölçülerde duvar hesabı için - kaba tahmin</label>
-      <input id="s-roomHeight" data-set="roomHeight" inputmode="decimal" placeholder="2,6">
-      <label class="lbl" for="s-defMat">Söylenmezse boyayı kim alır?</label>
-      <select id="s-defMat" data-set="defaultMaterial">
-        <option value="musteri">Müşteri alır</option>
-        <option value="usta">Usta alır</option>
-      </select>
+      <h2 class="group-title"><span class="chip-dot c1" aria-hidden="true"></span>Birim fiyatlar</h2>
+      <p class="hint">Fiyatları sen gir; uygulama piyasa fiyatı önermez. Boş bırakılan fiyat 0 sayılır ve uyarı çıkar.</p>
+      <div class="field">
+        <label class="lbl" for="s-labour">Duvar işçiliği</label>
+        <div class="inp"><input id="s-labour" data-set="labour" inputmode="decimal" placeholder="Fiyatın" aria-describedby="h-labour"><span class="unit">TL/m²</span></div>
+        <p class="help" id="h-labour">Her kat için, metrekare başına.</p>
+      </div>
+      <div class="field">
+        <label class="lbl" for="s-ceiling">Tavan işçiliği</label>
+        <div class="inp"><input id="s-ceiling" data-set="ceiling" inputmode="decimal" placeholder="Fiyatın" aria-describedby="h-ceiling"><span class="unit">TL/m²</span></div>
+        <p class="help" id="h-ceiling">Her kat için, metrekare başına.</p>
+      </div>
+      <div class="field">
+        <label class="lbl" for="s-material">Boya malzemesi</label>
+        <div class="inp"><input id="s-material" data-set="material" inputmode="decimal" placeholder="Fiyatın" aria-describedby="h-material"><span class="unit">TL/m²</span></div>
+        <p class="help" id="h-material">Yalnız boyayı sen aldığında eklenir; her kat için.</p>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl" for="s-primer">Astar</label>
+          <div class="inp"><input id="s-primer" data-set="primer" inputmode="decimal" placeholder="Fiyatın" aria-describedby="h-once"><span class="unit">TL/m²</span></div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="s-putty">Macun / alçı</label>
+          <div class="inp"><input id="s-putty" data-set="putty" inputmode="decimal" placeholder="Fiyatın" aria-describedby="h-once"><span class="unit">TL/m²</span></div>
+        </div>
+      </div>
+      <p class="help" id="h-once">Astar ve macun tek seferlik hesaplanır (kat sayısıyla çarpılmaz).</p>
     </div>
+
     <div class="card">
-      <h2>Teklif varsayılanları</h2>
+      <h2 class="group-title"><span class="chip-dot c2" aria-hidden="true"></span>Vergi ve geçerlilik</h2>
+      <label class="switch-row">
+        <span class="sr-text"><strong>KDV ekle</strong><small>Vergi durumuna göre aç. Teklifte "KDV dahil/hariç" satırı her zaman yazılır.</small></span>
+        <input type="checkbox" id="s-kdvOn" data-set="kdvOn" class="vh" role="switch"><span class="track" aria-hidden="true"></span>
+      </label>
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl" for="s-kdvRate">KDV oranı</label>
+          <div class="inp"><input id="s-kdvRate" data-set="kdvRate" inputmode="decimal"><span class="unit">%</span></div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="s-validity">Teklif geçerliliği</label>
+          <div class="inp"><input id="s-validity" data-set="validity" inputmode="numeric"><span class="unit">gün</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="group-title"><span class="chip-dot c3" aria-hidden="true"></span>Ölçü tahmini</h2>
+      <p class="hint">Söylenen m² zemin alanıdır; duvar alanı bu katsayılarla tahmin edilir. Kaba tahmindir, ölçüyle düzelt.</p>
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl" for="s-roomWallFactor">Tek oda katsayısı</label>
+          <div class="inp"><input id="s-roomWallFactor" data-set="roomWallFactor" inputmode="decimal" placeholder="2,5" aria-describedby="h-rwf"><span class="unit">× zemin</span></div>
+          <p class="help" id="h-rwf">Duvar = zemin m² × bu sayı.</p>
+        </div>
+        <div class="field">
+          <label class="lbl" for="s-wallFactor">Tüm daire katsayısı</label>
+          <div class="inp"><input id="s-wallFactor" data-set="wallFactor" inputmode="decimal" placeholder="3" aria-describedby="h-wf"><span class="unit">× zemin</span></div>
+          <p class="help" id="h-wf">"120 m² 3+1 daire" gibi işlerde.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl" for="s-roomHeight">Oda yüksekliği</label>
+        <div class="inp"><input id="s-roomHeight" data-set="roomHeight" inputmode="decimal" placeholder="2,6" aria-describedby="h-rh"><span class="unit">m</span></div>
+        <p class="help" id="h-rh">"4'e 5" gibi ölçülerde duvar hesabı için.</p>
+      </div>
+      <div class="field">
+        <label class="lbl" for="s-defMat">Söylenmezse boyayı kim alır?</label>
+        <select id="s-defMat" data-set="defaultMaterial">
+          <option value="musteri">Müşteri alır</option>
+          <option value="usta">Usta alır</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="group-title"><span class="chip-dot c4" aria-hidden="true"></span>Teklif varsayılanları</h2>
       <p class="hint">Hepsi isteğe bağlı; her teklifte ayrıca değiştirilebilir.</p>
-      <label class="lbl" for="s-kapora">Kapora (%)</label>
-      <input id="s-kapora" data-set="kapora" inputmode="decimal">
-      <label class="lbl" for="s-duration">İş süresi (gün)</label>
-      <input id="s-duration" data-set="duration" inputmode="numeric">
-      <label class="lbl" for="s-warranty">İşçilik garantisi (örn. 1 yıl)</label>
-      <input id="s-warranty" data-set="warranty" type="text">
-      <label class="lbl" for="s-brand">Boya markası / renk</label>
-      <input id="s-brand" data-set="brand" type="text">
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl" for="s-kapora">Kapora</label>
+          <div class="inp"><input id="s-kapora" data-set="kapora" inputmode="decimal"><span class="unit">%</span></div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="s-duration">İş süresi</label>
+          <div class="inp"><input id="s-duration" data-set="duration" inputmode="numeric"><span class="unit">gün</span></div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl" for="s-warranty">İşçilik garantisi</label>
+        <input id="s-warranty" data-set="warranty" type="text" placeholder="örn. 1 yıl">
+      </div>
+      <div class="field">
+        <label class="lbl" for="s-brand">Boya markası / renk</label>
+        <input id="s-brand" data-set="brand" type="text">
+      </div>
     </div>
+
     <div class="card">
-      <h2>Usta bilgileri</h2>
-      <label class="lbl" for="p-name">Ad / firma</label>
-      <input id="p-name" data-painter="name" type="text" autocomplete="name">
-      <label class="lbl" for="p-phone">Telefon</label>
-      <input id="p-phone" data-painter="phone" type="tel" autocomplete="tel">
-      <label class="lbl" for="p-logo">Logo (isteğe bağlı)</label>
-      <input id="p-logo" type="file" accept="image/*">
-      <div id="logoPrev" class="logo-prev"></div>
-      <button type="button" id="logoClear" class="btn" hidden>Logoyu kaldır</button>
+      <h2 class="group-title"><span class="chip-dot c1" aria-hidden="true"></span>Usta bilgileri</h2>
+      <p class="hint">Teklifin antetinde görünür.</p>
+      <div class="field">
+        <label class="lbl" for="p-name">Ad / firma</label>
+        <input id="p-name" data-painter="name" type="text" autocomplete="name">
+      </div>
+      <div class="field">
+        <label class="lbl" for="p-phone">Telefon</label>
+        <input id="p-phone" data-painter="phone" type="tel" autocomplete="tel">
+      </div>
+      <div class="field">
+        <span class="lbl" id="logoLbl">Logo <span class="lbl-aside">isteğe bağlı</span></span>
+        <div class="logo-row">
+          <div id="logoPrev" class="logo-prev"></div>
+          <input id="p-logo" class="vh" type="file" accept="image/*" aria-labelledby="logoLbl">
+          <label class="btn ghost file-btn" for="p-logo">Logo seç</label>
+          <button type="button" id="logoClear" class="btn ghost danger" hidden>Kaldır</button>
+        </div>
+      </div>
     </div>
-    <p id="saveNote" class="note" aria-live="polite">Ayarlar bu cihazda otomatik kaydedilir.</p>
+    <p id="saveNote" class="note center"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Ayarlar bu cihazda otomatik kaydedilir.</p>
   </section>
 </main>
 
 <section id="view-quote" hidden>
-  <div class="actions">
-    <button type="button" id="btnPrint" class="btn primary big">PDF olarak kaydet</button>
-    <a id="btnWa" class="btn wa big" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp'ta gönder</a>
-    <button type="button" id="btnCopy" class="btn big">Metni kopyala</button>
-    <p id="printHint" class="warn" hidden>Bu tarayıcıda yazdırma yok. Teklifin ekran görüntüsünü alın ya da metni kopyalayın.</p>
-    <button type="button" id="btnBack" class="btn big">Düzenlemeye dön</button>
-    <p id="calcNote" class="note"></p>
+  <div class="quote-top">
+    <button type="button" id="btnBack" class="btn ghost"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> Düzenlemeye dön</button>
   </div>
+  <p id="calcNote" class="notice info"></p>
+  <p id="printHint" class="notice warn" hidden>Bu tarayıcıda yazdırma yok. Teklifin ekran görüntüsünü al ya da metni kopyala.</p>
   <article id="quote" class="sheet"></article>
+  <div class="actions">
+    <button type="button" id="btnPrint" class="btn primary"><svg class="i" aria-hidden="true"><use href="#i-pdf"/></svg><span>PDF kaydet</span></button>
+    <a id="btnWa" class="btn wa" href="https://wa.me/" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><span>WhatsApp</span></a>
+    <button type="button" id="btnCopy" class="btn ghost" aria-label="Metni kopyala"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Kopyala</span></button>
+  </div>
 </section>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
